@@ -1,4 +1,4 @@
-// Slots logic test harness — stubs DOM, runs pure game logic.
+// Slots v2 logic test harness — stubs DOM, runs pure game logic.
 const fs = require("fs");
 const html = fs.readFileSync(__dirname + "/index.html", "utf8");
 const src = html.match(/<script>([\s\S]*?)<\/script>/)[1];
@@ -21,7 +21,9 @@ function stubEl() {
     textContent: "", innerHTML: "", title: "",
     clientWidth: 500, clientHeight: 300,
     getContext: () => ctxStub,
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 500, height: 300 })
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 500, height: 300 }),
+    querySelector: () => stubEl(),
+    querySelectorAll: () => []
   };
 }
 const els = {};
@@ -44,123 +46,133 @@ const tests = `
 ;(function runTests(){
   let pass = 0, fail = 0;
   const ok = (cond, name) => { if (cond) { pass++; console.log("  PASS:", name); } else { fail++; console.log("  FAIL:", name); } };
+  const ANIMALS = ["fish","rabbit","tiger","dragon","panda"];
 
-  // 1. evaluate: 5-of-a-kind cherry on middle payline
-  const bet = 100;
+  // 1. evaluate: 5-of-a-kind panda on middle payline [1,1,1,1,1]
+  const bet = 88;
   const grid = [
-    ["cherry","cherry","lemon"],
-    ["lemon","cherry","cherry"],
-    ["cherry","cherry","lemon"],
-    ["lemon","cherry","cherry"],
-    ["cherry","cherry","lemon"]
+    ["fish","panda","rabbit"],
+    ["tiger","panda","fish"],
+    ["rabbit","panda","tiger"],
+    ["fish","panda","rabbit"],
+    ["tiger","panda","fish"]
   ];
-  // middle row (index 1) is all cherry -> payline [1,1,1,1,1] should win 5-of-a-kind
   const wins = evaluate(grid, bet);
-  const cherryWin = wins.find(w => w.symbol === "cherry");
-  ok(!!cherryWin, "evaluate finds cherry win on middle payline");
-  ok(cherryWin && cherryWin.count === 5, "cherry win is 5-of-a-kind");
-  ok(cherryWin && cherryWin.payout === PAYOUTS.cherry[2] * bet, "cherry 5oak payout = table[2] * bet");
+  const pandaWin = wins.find(w => w.symbol === "panda");
+  ok(!!pandaWin, "evaluate finds panda win on middle payline");
+  ok(pandaWin && pandaWin.count === 5, "panda win is 5-of-a-kind");
+  ok(pandaWin && Math.abs(pandaWin.payout - PAYOUTS_of("panda")[2] * bet) < 1e-6, "panda 5oak payout = PAYOUTS_of[2] * bet");
 
-  // 2. evaluate: a no-win grid exists and evaluate returns no wins (searched)
+  // 2. evaluate: a no-win grid exists and returns no wins
   let scatter = null;
-  for (let attempt = 0; attempt < 2000; attempt++) {
-    const syms = ["cherry","lemon","orange"];
+  for (let attempt = 0; attempt < 3000; attempt++) {
     const g = [];
-    for (let r=0;r<5;r++){ const col=[]; for(let c=0;c<3;c++) col.push(syms[Math.floor(Math.random()*3)]); g.push(col); }
+    for (let r=0;r<5;r++){ const col=[]; for(let c=0;c<3;c++) col.push(ANIMALS[Math.floor(Math.random()*5)]); g.push(col); }
     if (evaluate(g, bet).length === 0) { scatter = g; break; }
   }
   ok(scatter !== null && evaluate(scatter, bet).length === 0, "a no-win grid exists and evaluate returns no wins");
 
-  // 3. evaluate: 3-of-a-kind pays table[0]
+  // 3. evaluate: 3-of-a-kind pays PAYOUTS_of[0]
   const g3 = [
-    ["bell","cherry","lemon"],
-    ["bell","lemon","orange"],
-    ["bell","orange","cherry"],
-    ["lemon","cherry","lemon"],
-    ["orange","lemon","orange"]
+    ["tiger","fish","rabbit"],
+    ["tiger","rabbit","fish"],
+    ["tiger","fish","dragon"],
+    ["panda","dragon","fish"],
+    ["rabbit","fish","dragon"]
   ];
-  // first column all bell -> payline starting col0... need a payline that is row r on reels 0,1,2
-  // payline [1,1,1,1,1] middle: col0=cherry,col1=lemon -> no. Use a payline hitting col0,1,2 same row.
-  // Simpler: build a grid where payline [0,0,0,0,0] (top row) has bell,bell,bell then different
-  const g3b = [
-    ["bell","x1","x2"],
-    ["bell","x3","x4"],
-    ["bell","x5","x6"],
-    ["cherry","x7","x8"],
-    ["lemon","x9","x10"]
-  ];
-  // replace x placeholders with distinct non-bell symbols to avoid extra wins
-  const fillers = ["cherry","lemon","orange","clover","moneybag","coin","crown"];
-  for (let r=0;r<5;r++) for (let c=0;c<3;c++) if (String(g3b[r][c]).startsWith("x")) g3b[r][c] = fillers[(r*3+c) % fillers.length];
-  // ensure top row reels 3,4 are not bell
-  g3b[3][0] = "cherry"; g3b[4][0] = "lemon";
-  const w3 = evaluate(g3b, bet).find(w => w.symbol === "bell");
-  ok(!!w3 && w3.count === 3 && w3.payout === PAYOUTS.bell[0] * bet, "3-of-a-kind bell pays table[0] * bet");
+  // top row (payline [0,0,0,0,0]) = tiger,tiger,tiger,panda,rabbit -> 3-of-a-kind tiger
+  const w3 = evaluate(g3, bet).find(w => w.symbol === "tiger");
+  ok(!!w3 && w3.count === 3 && Math.abs(w3.payout - PAYOUTS_of("tiger")[0] * bet) < 1e-6, "3-of-a-kind tiger pays PAYOUTS_of[0] * bet");
 
   // 4. collectBags
   const bagGrid = [
-    ["bagG","cherry","bagR"],
-    ["lemon","bagG","orange"],
-    ["bagP","cherry","bagG"],
-    ["lemon","orange","cherry"],
-    ["bagR","bagP","lemon"]
+    ["bagG","fish","bagR"],
+    ["rabbit","bagG","tiger"],
+    ["bagP","dragon","bagG"],
+    ["fish","tiger","dragon"],
+    ["bagR","bagP","rabbit"]
   ];
   const found = collectBags(bagGrid);
   ok(found.green === 3 && found.red === 2 && found.purple === 2, "collectBags counts each color correctly");
 
-  // 5. countNumbers
+  // 5. countNumbers (v2 number set: num8,num18,num38,num68,num88)
   const numGrid = [
-    ["num8","num18","cherry"],
-    ["num68","num88","lemon"],
-    ["num888","num8888","orange"],
-    ["cherry","lemon","orange"],
-    ["cherry","clover","cherry"]
+    ["num8","num18","fish"],
+    ["num38","num68","rabbit"],
+    ["num88","fish","tiger"],
+    ["dragon","rabbit","fish"],
+    ["tiger","panda","dragon"]
   ];
-  ok(countNumbers(numGrid) === 6, "countNumbers counts 6 number symbols");
+  ok(countNumbers(numGrid) === 5, "countNumbers counts 5 number symbols");
 
-  // 6. generateGrid returns 5x3 valid grid
+  // 6. generateGrid returns valid 5x3 grid of known symbols
   S.spinsSinceBag = 0; S.spinsSinceBurst = 0;
-  const g = generateGrid(100, null);
-  ok(Array.isArray(grid) && grid.length === 5 && grid.every(col => Array.isArray(col) && col.length === 3), "generateGrid returns 5x3 grid");
-  ok(grid.flat().every(s => SYMBOLS[s]), "all generated symbols are valid symbol ids");
+  const g = generateGrid(88, null);
+  ok(Array.isArray(g) && g.length === 5 && g.every(col => Array.isArray(col) && col.length === 3), "generateGrid returns 5x3 grid");
+  ok(g.flat().every(s => SYMBOLS[s]), "all generated symbols are valid symbol ids");
 
   // 7. pickWeighted returns valid symbols
-  const pool = buildPool(100);
+  const pool = buildPool(88);
   let valid = true;
-  for (let i=0;i<200;i++) { const s = pickWeighted(pool); if (!SYMBOLS[s]) valid = false; }
+  for (let i=0;i<300;i++) { const s = pickWeighted(pool); if (!SYMBOLS[s]) valid = false; }
   ok(valid, "pickWeighted always returns a known symbol");
 
-  // 8. buildPool boosts activation symbol (bet 100 -> num68)
-  const act = ACTIVATION[100];
-  const basePool = buildPool(100);
-  const actWeight = basePool.find(p => p[0] === act)[1];
-  const normalNum = basePool.find(p => p[0] === "num888")[1];
-  ok(actWeight > 0, "activation symbol present in pool");
-  ok(actWeight > 0.5, "activation symbol weight boosted (num68 boosted 3x)");
+  // 8. buildPool boosts the activation symbol (bet 88 -> num88)
+  const act = ACTIVATION[88];
+  const basePool = buildPool(88);
+  const actW = basePool.find(p => p[0] === act)[1];
+  const otherNumW = basePool.find(p => p[0] === "num8")[1];
+  ok(act === "num88", "activation symbol for bet 88 is num88");
+  ok(actW > otherNumW, "activation symbol weight boosted above other numbers");
 
-  // 9. green boost increases win rate statistically
-  S.spinsSinceBag = 0; S.spinsSinceBurst = 1000; // suppress burst pity interference
+  // 9. bagBurstChance increases with charge and is bounded
+  ok(bagBurstChance(0) < bagBurstChance(3) && bagBurstChance(3) < bagBurstChance(6), "bagBurstChance increases with charge");
+  ok(bagBurstChance(100) <= 0.9, "bagBurstChance capped at 0.9");
+
+  // 10. green boost raises hit rate statistically
   let normalWins = 0, greenWins = 0;
-  const N = 300;
+  const N = 400;
   for (let i=0;i<N;i++) {
     S.spinsSinceBag = 0; S.spinsSinceBurst = 1000;
-    const ng = generateGrid(100, null);
-    if (evaluate(ng, 100).length > 0) normalWins++;
+    if (evaluate(generateGrid(88, null), 88).length > 0) normalWins++;
     S.spinsSinceBag = 0; S.spinsSinceBurst = 1000;
-    const gg = generateGrid(100, "green");
-    if (evaluate(gg, 100).length > 0) greenWins++;
+    if (evaluate(generateGrid(88, "green"), 88).length > 0) greenWins++;
   }
-  ok(greenWins > normalWins, "green free-spin boost raises hit rate (green " + greenWins + " > normal " + normalWins + ")");
+  ok(greenWins > normalWins, "green boost raises hit rate (green " + greenWins + " > normal " + normalWins + ")");
 
-  // 10. number burst can be forced (pity)
-  S.spinsSinceBag = 0; S.spinsSinceBurst = 100; // >= 40 triggers forced burst
+  // 11. number burst (>=6) achievable via pity
   let burstSeen = false;
-  for (let i=0;i<20;i++) {
-    S.spinsSinceBag = 0; S.spinsSinceBurst = 100;
-    const bg = generateGrid(100, null);
-    if (countNumbers(bg) >= 6) { burstSeen = true; break; }
+  for (let i=0;i<30;i++) {
+    S.spinsSinceBag = 0; S.spinsSinceBurst = 200;
+    if (countNumbers(generateGrid(88, null)) >= 6) { burstSeen = true; break; }
   }
-  ok(burstSeen, "number burst (>=6 numbers) is achievable via pity");
+  ok(burstSeen, "number burst (>=6 numbers) achievable via pity");
+
+  // 12. full spin-flow smoke test
+  S.balance = 10000; S.betIdx = 4; S.dblLevel = 0; S.freeSpins = 0; S.freeSpinMode = null; S.spinning = false;
+  let spinCrashed = false;
+  try {
+    doSpin();
+    for (const r of reels) { r.spinning = false; r.scroll = r.target; }
+    onReelsStopped();
+  } catch (e) { spinCrashed = true; console.log("    spin error:", e.message); }
+  ok(!spinCrashed, "full spin flow (doSpin + onReelsStopped) runs without crashing");
+  ok(S.grid !== null && S.grid.length === 5, "spin flow produced a grid");
+  ok(typeof S.balance === "number" && S.balance >= 0, "balance stays non-negative after spin");
+
+  // 13. 60 consecutive spins (exercises bag bursts, free spins, pick game paths)
+  let loopCrashed = false;
+  try {
+    for (let i = 0; i < 60; i++) {
+      S.spinning = false; S.freeSpinMode = null;
+      if (S.balance < 100) S.balance = 10000;
+      doSpin();
+      for (const r of reels) { r.spinning = false; r.scroll = r.target; }
+      onReelsStopped();
+      if (S.freeSpins > 0) { S.freeSpins = 0; S.freeSpinMode = null; }
+    }
+  } catch (e) { loopCrashed = true; console.log("    loop error:", e.message); }
+  ok(!loopCrashed, "60 consecutive spins run without crashing");
 
   console.log("\\nRESULT:", pass, "passed,", fail, "failed");
   if (fail > 0) process.exitCode = 1;

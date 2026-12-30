@@ -1,56 +1,56 @@
-# 發福袋 — Lucky Fortune Slots
+# 發福袋 v2 — Lucky Fortune Slots
 
-**收集福袋，引爆獎勵。8、18、68、88、888、8888 等你嚟合。**
+**金箔福袋隨機引爆 · 熊貓護體 · 硬幣落地聲 · 98% 回報率**
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
 
 ## What is it?
 
-A luxury Chinese-themed video slot machine built around a **fortune-bag collection** mechanic. Three colored fortune bags (green / red / purple) each unlock a different bonus game. The visuals and synthesized audio are tuned for the "one more spin" feeling.
+A luxury Chinese-themed video slot machine (5 reels × 3 rows, 20 paylines) built around **golden fortune bags that burst at random**. Five animal symbols — with the **giant panda** as the star highest-payer. Signature **coin-drop win sounds**, looping **background music**, and a **distinctive bonus fanfare** that carries across the room.
 
-## Core mechanics
+## v2 changes (per user feedback)
 
-- **5 reels × 3 rows, 20 paylines.** Standard video-slot win evaluation (3/4/5-of-a-kind from the left).
-- **Bet → activation symbol.** Each bet tier maps to a lucky-number symbol (10→8, 50→18, 100→68, 500→88, 1000→888). The activation symbol gets a boosted appearance rate and is shown in the UI.
-- **Fortune-bag collection.** Fortune-bag symbols can appear on the reels during normal spins. Each one is collected into the matching-colored bag. The bag visually swells and glows as it fills (the "about to burst" illusion). Collect 6 to burst it.
-- **Number burst.** If 6+ number symbols (8/18/68/88/888/8888) appear on screen in a single spin, it instantly activates the most-charged fortune bag.
+- **Symbols → 5 animals** incl. panda 🐼 (star, highest payer): fish 🐠 / rabbit 🐰 / tiger 🐯 / dragon 🐉 / panda 🐼.
+- **Bet amounts → 8 / 18 / 38 / 68 / 88**, each mapped to a lucky-number activation symbol, plus a **翻倍 (×2/×4/×8) double-bet** button.
+- **Win SFX → coin-drop cascade** (synthesized metallic clinks that scale with win size).
+- **Fortune bags → golden & sparkling**, with **no visible "collect 6" counter** — they **burst at random** (burst probability rises with hidden charge).
+- **Number reward symbols kept** (8/18/38/68/88): 6 on screen in one spin instantly detonates the most-charged bag.
+- **Background music** (gentle looping pentatonic arpeggio) + **special bonus fanfare** on entering any bonus game.
+- **RTP = 98%**, tuned via Monte Carlo simulation (see below).
 
 ## The three fortune-bag bonus games
 
 | Bag | Bonus game |
 |---|---|
-| 🟢 Green | **Free spins ×8** with a boosted hit rate — several paylines are seeded with one dominant symbol so multiple lines win at once ("full-screen win" feel), and all wins pay ×2. |
-| 🔴 Red | **Free spins ×8** where number symbols (8/18/68/88/888/8888) appear directly and pay their face value instantly. |
-| 🟣 Purple | **紫袋寻宝 (Pick-me):** choose 3 of 6 purple bags, each revealing a prize multiplier of your bet (up to 888× jackpot). |
+| 🟢 Green | Free spins ×5, wins pay ×2, modest hit-rate boost |
+| 🔴 Red | Free spins ×5, number symbols (8/18/38/68/88) pay instantly |
+| 🟣 Purple | 紫袋寻宝 pick-me: choose 3 of 6 golden bags for prize multipliers |
 
-## Juice
+## RTP = 98% (Monte Carlo tuned)
 
-- Casino gold/red/black luxury theme with glow effects.
-- Smooth reel spin with staggered stops + ease-out.
-- Glowing win-line overlays + winning-cell highlights.
-- Particle bursts on bag collection and big wins.
-- Screen shake + fanfare on BIG WIN / MEGA WIN.
-- Fully synthesized WebAudio SFX (reel spin, stop clicks, win arpeggios, bag burst, coins) — zero audio assets.
-- Haptics via Vibration API on Android.
+`sim-rtp.js` evals the game's actual script, runs 400k spins (including all bonus games + nested bonuses), splits the RTP into K-dependent (payline) and scale-dependent (number/pick) components, solves for `PAYTABLE_K` and `BONUS_SCALE`, writes them into `index.html`, then **re-measures to verify**. Current verified RTP: **98.0%**.
+
+Component breakdown (approx): base payline ~72%, green ~12%, red-pay ~4%, red-number ~4.5%, purple ~5.5%. Bonuses trigger ~1 per 34 spins.
 
 ## Tech
 
-Single self-contained HTML file. No dependencies, no build step, no backend, no tracking. PWA with offline service worker. localStorage for balance (private-mode safe).
+Single self-contained HTML file. No dependencies, no build step, no backend, no tracking. PWA with offline service worker. All audio synthesized via WebAudio (zero audio assets). localStorage for balance.
 
 ## Verified
 
-14/14 logic tests pass (`node test-logic.js`): payline evaluation + exact payouts, no-win detection, bag collection counting, number counting, grid generation, weighted RNG, activation-symbol boost, green-boost hit-rate increase, number-burst pity.
+- 20/20 logic tests pass (`node test-logic.js`): payline evaluation + exact payouts, no-win detection, bag counting, number counting, grid generation, weighted RNG, activation boost, bag-burst curve, green hit-rate boost, number-burst pity, spin-flow + 60-spin smoke tests.
+- RTP simulation verifies 98.0% (`node sim-rtp.js`).
+- headless-Chrome screenshot verifies rendering.
 
 ## Files
 
 | File | Purpose |
 |---|---|
 | `index.html` | The entire game (self-contained) |
-| `manifest.webmanifest` | PWA manifest |
-| `sw.js` | Service worker (offline cache) |
-| `icon-192.png` / `icon-512.png` | App icons |
-| `og-image.png` | Social share image |
+| `sim-rtp.js` | Monte Carlo RTP tuner + verifier |
 | `test-logic.js` | Logic test harness |
+| `manifest.webmanifest` / `sw.js` | PWA |
+| `icon-*.png` / `og-image.png` | Icons + social image |
 
 ## License
 
