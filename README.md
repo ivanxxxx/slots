@@ -11,7 +11,7 @@
 - **Fortune bags moved above the reels** (green=MINI, purple=MINOR, red=MAJOR), each labelled with the jackpot it feeds, matching the photo's layout.
 - **Red bag → letter-collection word game**: 10 free spins; colored letters (M/I/N/O/R/A/J) appear on the reels. Collect the distinct letters to spell **MINI / MINOR / MAJOR** — each completed word pays that jackpot (which then resets to its floor) and is repeatable. A live HUD shows each word's letters lighting up from a grey mask.
 - **Green bag → boosted free spins**: 5 free spins with wins paying ×2 and a raised full-screen hit rate.
-- **Purple bag → lock-and-respin number hold**: number symbols that land lock in place and reset the miss counter; the game ends after 3 consecutive misses (or a full screen). Locked cells pay cumulatively; a full screen of numbers pays ×2.
+- **Purple bag → lock-and-respin number hold (数字即派彩)**: number symbols that land lock in place and reset the miss counter; the game ends after 3 consecutive misses (or a full screen). **Each locked cell pays its face value** — lock 8+8+8+68 and you win 92 — accumulated across all locked cells; a full screen of numbers pays ×2.
 - **1-3 bags still burst at once**, wins across all bag games accumulate, and a **counting-up total** (from 0, with rousing music) is revealed when every bag game finishes.
 - **RTP re-tuned to 98%** for the new jackpot/letter/lock economy (Monte Carlo, 1.5M spins).
 
@@ -29,9 +29,11 @@ A luxury Chinese-themed video slot machine (5 reels × 3 rows, 20 paylines) buil
 
 ## RTP = 98% (Monte Carlo tuned)
 
-`sim-rtp.js` evals the game's actual script, runs 1.5M spins (including all bonus games, jackpot accumulation, letter collection and lock-and-respin), splits the RTP into K-dependent (payline), scale-dependent (lock-respin) and fixed (jackpot) components, solves for `PAYTABLE_K` and `BONUS_SCALE`, writes them into `index.html`, then **re-measures to verify**. Current verified RTP: **97.9%** (within 1% of 98%).
+`sim-rtp.js` evals the game's actual script, runs 1.5M spins (including all bonus games, jackpot accumulation, letter collection and lock-and-respin), and solves for `PAYTABLE_K`. **`BONUS_SCALE` is pinned to 1.0** so the purple payout equals the locked numbers' face-value sum (数字即派彩 — what you see is what you win). Current verified RTP at bet 88: **97.8%**.
 
-Component breakdown (approx): base payline ~49%, green ~19%, red line-wins ~9%, red jackpots ~11%, purple ~10%. Bonuses trigger ~1 per 20-27 spins.
+Component breakdown at bet 88 (approx): base payline ~51%, green ~19%, red line-wins ~9%, red jackpots ~11%, purple ~8%. Bonuses trigger ~1 per 20 spins.
+
+**Note on bet size:** the jackpot floors ($300/$2,000/$10,000) and the purple face-value payouts are fixed cash amounts that do **not** scale with the bet. So the effective RTP is higher at low bets (≈237% at bet 8, because e.g. the $10,000 MAJOR floor is 1,250× the bet) and ≈98% at bet 88. This is inherent to fixed-floor jackpots + face-value purple payouts; raise the bet for the tuned 98% figure.
 
 ## Testing the bag-burst logic (单独测试爆福袋逻辑)
 

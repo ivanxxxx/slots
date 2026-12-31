@@ -228,7 +228,7 @@
 <div id="app">
   <div id="topper">
     <div class="topper-panda">🐼</div>
-    <div class="topper-title">FU DAI<small>發袋 · LUCKY FORTUNE</small></div>
+    <div class="topper-title">福袋<small>LUCKY FORTUNE</small></div>
   </div>
 
   <div id="topbar">
@@ -320,13 +320,12 @@ const SYMBOLS = {
 const BASE_PAYOUTS = {
   fish:[4,10,25], rabbit:[6,15,40], tiger:[10,25,60], dragon:[15,40,100], panda:[20,60,200]
 };
-let PAYTABLE_K = 0.047953;     // tuned by sim-rtp.js
-let BONUS_SCALE = 0.047041;    // tuned by sim-rtp.js
+let PAYTABLE_K = 0.049248;     // tuned by sim-rtp.js
+let BONUS_SCALE = 1.000000;    // tuned by sim-rtp.js
 function PAYOUTS_of(sym) { return BASE_PAYOUTS[sym].map(m => m * PAYTABLE_K); }
 
 const BETS = [8, 18, 38, 68, 88];
 const ACTIVATION = { 8:"num8", 18:"num18", 38:"num38", 68:"num68", 88:"num88" };
-const NUMBER_PAYOUT = { num8:2, num18:4, num38:8, num68:15, num88:30 }; // × bet × BONUS_SCALE
 const BAG_COLORS = { green:"#22c55e", purple:"#a855f7", red:"#ef4444" };
 const BAG_JP = { green:"mini", purple:"minor", red:"major" };   // bag color -> jackpot key
 const JACKPOT_MIN = { mini:300, minor:2000, major:10000 };
@@ -1128,7 +1127,8 @@ function endPurpleGame() {
   const locked = S.lockedGrid.flat().filter(Boolean);
   const lockedCount = locked.length;
   let payout = 0;
-  for (const s of locked) payout += NUMBER_PAYOUT[s] * BONUS_SCALE * bet;
+  // 数字即派彩：每个锁定的数字格按其面值派彩，累积总和我就是玩家看到的奖金
+  for (const s of locked) payout += SYMBOLS[s].value * BONUS_SCALE;
   if (lockedCount >= REELS*ROWS) payout *= 2; // full screen of numbers = 2x
   S.lockedGrid = null;
   S.freeSpinMode = null;

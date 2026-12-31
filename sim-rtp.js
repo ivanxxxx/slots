@@ -48,8 +48,9 @@ global.clearTimeout = noop; global.setTimeout = (fn) => 0;
 
 const sim = `
 ;(function runSim(){
-  const BET = 88;
+  const BET = parseInt(process.env.SIM_BET || "88", 10);
   const N = parseInt(process.env.SIM_N || "400000", 10);
+  const NOWRITE = !!process.env.SIM_NOWRITE;   // measure only, don't tune/write
 
   // shared measurement state (reset per pass)
   let C, jackpots, triggers, totalBet;
@@ -110,7 +111,8 @@ const sim = `
       }
       let payout = 0;
       const locked = lockedGrid.flat().filter(Boolean);
-      for (const s of locked) payout += NUMBER_PAYOUT[s] * BONUS_SCALE * BET;
+      // 数字即派彩：locked number cells pay their face value
+      for (const s of locked) payout += SYMBOLS[s].value * BONUS_SCALE;
       if (locked.length >= REELS*ROWS) payout *= 2;   // full screen = 2x
       C.purple += payout;
     }
@@ -160,6 +162,20 @@ const sim = `
     };
   }
 
+  // --- NOWRITE mode: measure RTP at the constants currently in index.html ---
+  if (NOWRITE) {
+    const m = measure();
+    console.log("=== RTP at BET=" + BET + " (file constants K=" + PAYTABLE_K + ", BS=" + BONUS_SCALE + ") ===");
+    console.log("  base:          ", (m.baseRTP*100).toFixed(2)+"%");
+    console.log("  green:         ", (m.greenRTP*100).toFixed(2)+"%");
+    console.log("  red-line:      ", (m.redLineRTP*100).toFixed(2)+"%");
+    console.log("  red-jackpot:   ", (m.jackpotRTP*100).toFixed(2)+"%");
+    console.log("  purple:        ", (m.purpleRTP*100).toFixed(2)+"%");
+    console.log("  TOTAL RTP:     ", (m.total*100).toFixed(2)+"%");
+    global.__RTP_RESULT = { K: PAYTABLE_K, BS: BONUS_SCALE, verifiedRTP: m.total, ok: true };
+    return;
+  }
+
   // --- pass 1: unit RTP at K=1, BS=1 ---
   PAYTABLE_K = 1; BONUS_SCALE = 1;
   const t0 = Date.now();
@@ -173,13 +189,16 @@ const sim = `
   console.log("  bonus frequency:   1 per", (1/u.triggersPerSpin).toFixed(1), "spins");
   console.log("  A (K-dep) =", u.A.toFixed(4), " B (BS-dep) =", u.B.toFixed(4), " J (fixed) =", u.J.toFixed(4));
 
-  // --- solve: A*K + B*BS + J = 0.98, with purple (bonus) share targeted ---
-  const TARGET_PURPLE = 0.10;                 // purple lock-respin share of RTP
-  const K = (0.98 - TARGET_PURPLE - u.J) / u.A;
-  const BS = TARGET_PURPLE / u.B;
-  console.log("=== solution ===");
+  // --- solve: A*K + B*BS + J = 0.98 ---
+  // BONUS_SCALE is pinned to 1.0 so the purple payout EQUALS the locked numbers'
+  // face-value sum (数字即派彩 — what you see is what you win). Only PAYTABLE_K
+  // is tuned to bring the total to 98%.
+  const BS = 1.0;
+  const purpleShare = u.B * BS;
+  const K = (0.98 - purpleShare - u.J) / u.A;
+  console.log("=== solution (BONUS_SCALE pinned to 1.0 = face-value payout) ===");
   console.log("  PAYTABLE_K =", K.toFixed(6), " BONUS_SCALE =", BS.toFixed(6));
-  if (K <= 0 || BS <= 0) { console.log("  WARNING: non-positive solution — jackpots too generous?"); }
+  if (K <= 0) { console.log("  WARNING: non-positive K — jackpots/purple too generous?"); }
 
   // --- write to file ---
   let updated = html.replace(/let PAYTABLE_K = [\\d.-]+;/, "let PAYTABLE_K = " + K.toFixed(6) + ";");

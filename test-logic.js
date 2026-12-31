@@ -235,8 +235,9 @@ const tests = `
     ok(misses === 3, "purple: 3 consecutive misses end the game");
     const lockedCount = lockedGrid.flat().filter(Boolean).length;
     let payout = 0;
-    for (const s of lockedGrid.flat().filter(Boolean)) payout += NUMBER_PAYOUT[s] * BONUS_SCALE * 88;
-    ok(lockedCount === 1 && payout > 0, "purple: locked cells pay cumulatively (1 lock pays > 0)");
+    // 数字即派彩：locked num88 pays its face value (88) × BONUS_SCALE
+    for (const s of lockedGrid.flat().filter(Boolean)) payout += SYMBOLS[s].value * BONUS_SCALE;
+    ok(lockedCount === 1 && Math.abs(payout - 88 * BONUS_SCALE) < 1e-9, "purple: locked num88 pays face value 88 × BONUS_SCALE");
   }
 
   // 19. purple full-screen lock doubles the payout
@@ -244,7 +245,7 @@ const tests = `
     const full = Array.from({length:REELS}, () => Array(ROWS).fill("num8"));
     const lockedCount = full.flat().filter(Boolean).length;
     let payout = 0;
-    for (const s of full.flat()) payout += NUMBER_PAYOUT[s] * BONUS_SCALE * 88;
+    for (const s of full.flat()) payout += SYMBOLS[s].value * BONUS_SCALE;
     const base = payout;
     if (lockedCount >= REELS*ROWS) payout *= 2;
     ok(lockedCount === 15 && Math.abs(payout - base*2) < 1e-9, "purple: full screen of numbers pays 2x");
