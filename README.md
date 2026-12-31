@@ -73,6 +73,8 @@ Component breakdown at bet 88 (approx): base payline ~30%, **green ~32%**, red l
 
 Single self-contained HTML file (the three bag images are embedded as base64 WebP data URIs). No dependencies, no build step, no backend, no tracking. PWA with offline service worker. All audio synthesized via WebAudio (zero audio assets).
 
+**Versioning & cache:** the game shows its version in the bottom-left corner (and in the console), e.g. `v6.3` — check it to confirm you're on the latest build. The service worker is **network-first** (online always fetches the newest `index.html`/`sw.js`, offline falls back to cache), so browser/SW cache no longer pins players to an old version.
+
 ## Verified
 
 - 39/39 logic tests pass (`node test-logic.js`).
