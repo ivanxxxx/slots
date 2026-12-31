@@ -4,6 +4,25 @@
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
 
+## v7.12 changes — 真實賭場 RTP 模式（?mode=casino，独立入口＋独立存檔） (per user feedback, 2027-01-01)
+
+用户要求：做一个真实赌场 RTP 的版本，分开一个入口，唔影响目前 online 嘅版本。背景：用户问咗赌场嘅累积奖/jackpot 係咪计埋入全局 RTP（係——真实赌场 RTP 係全局回报，包埋 jackpot），而真实赌场一般係 92-98%。
+
+- **独立入口**：`https://ivanxxxx.github.io/slots/?mode=casino`。单一档案（无重复 base64 图），`CASINO_MODE` 喺脚本顶部偵测 `?mode=casino`。**默认版本（无参数）完全唔受影響**（版本tag 仍係 v7.11，行为不变）。
+- **独立存档**：casino mode 用 `fudai_casino_profile_` / `fudai_casino_current` namespace，同默认版本完全隔离（jackpot 保底值唔同，混用会乱）。
+- **版本标签**：casino mode 左下角显示 `v7.11-casino`，方便确认自己喺边个模式。
+- **RTP 重新设计（sim 实测，N=300k）**：
+  - 默认版本 ×1 总 RTP = **140.96%**（核心 90% + red-jackpot 24.8% + 888+ 大數字 25.1% + random-jp 0.8%）。
+  - Casino 版本 ×1 总 RTP = **97.81%**（核心 75.2% + red-jackpot 8.4% + 888+ 大數字 13.4% + random-jp 0.8%）——正好喺真实赌场范围（92-98%）。
+  - Casino 版本 ×8 总 RTP = 141%（符號轉移嘅「大注回饋」，同默认版本一致嘅設計）。
+- **具体改动（只喺 casino mode 生效）**：
+  - `PAYTABLE_K`：0.018695 → **0.0155**（核心派彩降低）。
+  - `JACKPOT_MIN`：1500/3000/20000 → **500/1000/7000**（~1/3），令 red-jackpot 佔比由 24% 降到 ~8%（真实赌场一般将 5-15% 分配畀 jackpot）。
+  - `PURPLE_BIG_NUM_CHANCE`：0.05 → **0.010**；`PURPLE_RANDOM_NUM_CHANCE`：0.01 → **0.002**（紫袋大數字注入減到 1/5）。
+  - `DBL_HIGH_BOOST` 保持 0.45（保留翻倍投注嘅「感受差異」）。
+- **关键限制（num88 底线）**：就算紫袋注入机会减到近零，purple-random-reward 都有 **~10% 底线**——因为 num88（面值 88 ≥ PURPLE_RANDOM_NUM_MIN=88）喺 base pool 入面，而且 ×1 时佢係激活符号（×3 权重），出现得好密。呢个底线改唔到（除非改 pool 或分类 threshold，但咁就改咗玩法）。
+- **sim-rtp.js 新增环境变量**：`SIM_CASINO`（套用 casino 精确常量）、`SIM_K`/`SIM_BOOST`/`SIM_JPSCALE`（探索用）。`JACKPOT_MIN` 由 const 改咗做 let（casino 覆盖需要）。
+
 ## v7.11 changes — 翻倍投注提升高價符號出現率（「感覺」到翻倍） (per user feedback, 2026-12-31)
 
 用户反饋：翻倍投注時派彩依旧係兔仔同魚為主，完全感觉唔到係翻倍投注。建議根據倍率增加老虎/龍/熊貓圖案。

@@ -58,6 +58,18 @@ const sim = `
   if (process.env.SIM_WILD) WILD_INJECT_RATE = parseFloat(process.env.SIM_WILD);   // override wild injection rate for calibration
   if (process.env.SIM_BIGNUM) PURPLE_BIG_NUM_CHANCE = parseFloat(process.env.SIM_BIGNUM);   // override purple big-number injection chance for calibration
   if (process.env.SIM_RANDOMNUM) PURPLE_RANDOM_NUM_CHANCE = parseFloat(process.env.SIM_RANDOMNUM);   // override purple random-reward (888+) injection chance for calibration
+  if (process.env.SIM_K) PAYTABLE_K = parseFloat(process.env.SIM_K);   // v7.12 explore: override paytable K (design comparison, no write)
+  if (process.env.SIM_BOOST) DBL_HIGH_BOOST = parseFloat(process.env.SIM_BOOST);   // v7.12 explore: override doubling symbol-shift strength
+  if (process.env.SIM_JPSCALE) {   // v7.12 explore: scale mini/minor/major jackpot floors (random floor unchanged)
+    const _s = parseFloat(process.env.SIM_JPSCALE);
+    JACKPOT_MIN = { mini: Math.round(JACKPOT_MIN.mini*_s), minor: Math.round(JACKPOT_MIN.minor*_s), major: Math.round(JACKPOT_MIN.major*_s), random: JACKPOT_MIN.random };
+  }
+  if (process.env.SIM_CASINO) {   // v7.12: apply the exact casino-mode constants (mirror of the ?mode=casino block in index.html)
+    PAYTABLE_K = 0.0155;
+    JACKPOT_MIN = { mini: 500, minor: 1000, major: 7000, random: 100000 };
+    PURPLE_BIG_NUM_CHANCE = 0.010;
+    PURPLE_RANDOM_NUM_CHANCE = 0.002;
+  }
 
   // shared measurement state (reset per pass)
   let C, jackpots, triggers, totalBet;
