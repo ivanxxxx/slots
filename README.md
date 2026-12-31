@@ -4,6 +4,16 @@
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
 
+## v7.8 changes — 翻倍投注影响红袋/紫袋奖励＋jackpot 累积重构 (per user feedback, 2026-12-31)
+
+用户反馈：翻倍投注玩红袋同紫袋冇翻倍效果，好难赢回本。加上两个条件：mini/minor/major 唔要累积、RANDOM jackpot 保持累积。
+
+- **MINI/MINOR/MAJOR 唔再累积**：改为固定派彩＝保底（1,500/3,000/20,000）× 翻倍乘数（`2^dblLevel`）。`accumulateJackpots` 唔再累积佢哋；顶部显示同实际派彩一致（翻倍时显示×2/×4/×8）。旧存档嘅累积值载入时重置做保底。
+- **RANDOM jackpot 保持累积**：`accumulateJackpots` 只累积 RANDOM（用有效投注额，翻倍投注令佢累积更快）。派彩＝累积池（唔再乘翻倍乘数，避免重复计算）。
+- **紫袋派彩×翻倍乘数**：锁格数字派彩＝面值 × `2^dblLevel`（全屏×2 之后先乘）。
+- **效果**：翻倍投注（×2/×4/×8）而家会影响红袋（mini/minor/major 固定派彩×乘数）同紫袋（面值×乘数）奖励；RANDOM 透过更快累积受影响。
+- **RTP 重新校準**：`PAYTABLE_K = 0.018695`，核心 RTP **89.89%**。总 RTP ~142%。
+
 ## v7.7 changes — 红袋字母动画＋随机交错＋紫袋数字保留 (per user feedback, 2026-12-31)
 
 - **红袋字母动画**：字母符号加咗脉动光暈（随时间呼吸，相位偏移令唔同格错开）＋收集时喺字母格位置灑火花。

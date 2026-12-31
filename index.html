@@ -411,7 +411,7 @@ const DEBUG = new URLSearchParams(location.search).has("debug");
 // ---------- economy: 余额(元) vs 游戏积分 ----------
 // 1 元 = 10 积分。余额以「元」显示，所有派彩/投注以「积分」为单位。
 // 每次入 game 余额 1000 元 = 10000 积分。
-const GAME_VERSION = "v7.7";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
+const GAME_VERSION = "v7.8";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
 const POINTS_PER_YUAN = 10;
 const START_BALANCE_POINTS = 1000 * POINTS_PER_YUAN;   // 10000 积分 = 1000 元
 const WILD_ON_REELS = 108;            // 绿袋免费游戏注入滚轮的百搭符号数量（提示用）
@@ -484,7 +484,7 @@ const SYMBOLS = {
 const BASE_PAYOUTS = {
   fish:[4,10,25], rabbit:[6,15,40], tiger:[10,25,60], dragon:[15,40,100], panda:[20,60,200]
 };
-let PAYTABLE_K = 0.018646;     // tuned by sim-rtp.js（v7.7：字母随机化后重新校準，核心 RTP 维持 90%）
+let PAYTABLE_K = 0.018695;     // tuned by sim-rtp.js（v7.8：mini/minor/major 改固定派彩后重新校準，核心 RTP 維持 90%）
 let BONUS_SCALE = 1.000000;    // tuned by sim-rtp.js
 function PAYOUTS_of(sym) { return BASE_PAYOUTS[sym].map(m => m * PAYTABLE_K); }
 
@@ -552,7 +552,8 @@ const S = {
   lockedGrid: null,         // 5x3, null or number symbol id
   lockMisses: 0
 };
-function effectiveBet() { return BETS[S.betIdx] * Math.pow(2, S.dblLevel); }
+function dblMult() { return Math.pow(2, S.dblLevel); }   // 翻倍投注乘數（×1/×2/×4/×8）
+function effectiveBet() { return BETS[S.betIdx] * dblMult(); }
 
 // ---------- RNG ----------
 function rand() { return Math.random(); }
@@ -1266,9 +1267,8 @@ function doSpin() {
 }
 
 function accumulateJackpots(bet) {
-  S.jackpots.mini += bet * JP_RATE.mini;
-  S.jackpots.minor += bet * JP_RATE.minor;
-  S.jackpots.major += bet * JP_RATE.major;
+  // mini/minor/major 唔再累積（固定派彩＝保底×翻倍乘數，見 onReelsStopped 拼詞派彩）。
+  // 只有 RANDOM jackpot 保持累積（用有效投注額，翻倍投注令佢累積更快）。
   S.jackpots.random += bet * JP_RATE.random;
   markDirty();   // 累积奖金变动 → 标记自动保存（确保刷新后唔会跌返保底）
 }
@@ -1340,10 +1340,11 @@ function onReelsStopped() {
           // word complete?
           if (WORDS[color].needed.every(L => S.letterGot[color].includes(L))) {
             const jpKey = BAG_JP[color];
-            const prize = Math.floor(S.jackpots[jpKey]);
+            // mini/minor/major 唔累積：固定派彩＝保底×翻倍乘數（用户要求翻倍投注有翻倍效果）
+            const prize = Math.floor(S.jackpots[jpKey] * dblMult());
             S.balance += prize;
             S.sessionWin += prize;
-            S.jackpots[jpKey] = JACKPOT_MIN[jpKey]; // reset jackpot
+            S.jackpots[jpKey] = JACKPOT_MIN[jpKey]; // reset jackpot（唔累積，固定保底）
             S.letterGot[color] = []; // allow re-completing
             AudioFX.wordComplete();
             toast(`🎉 ${WORDS[color].name} 完成！+${fmtDisplay(prize)}`);
@@ -1406,6 +1407,7 @@ function endPurpleGame() {
   // 数字即派彩：每个锁定的数字格按其面值派彩，累积总和我就是玩家看到的奖金
   for (const s of locked) payout += SYMBOLS[s].value * BONUS_SCALE;
   if (lockedCount >= REELS*ROWS) payout *= 2; // full screen of numbers = 2x
+  payout *= dblMult();   // 翻倍投注放大紫袋派彩（用户要求）
   S.lockedGrid = null;
   S.freeSpinMode = null;
   S.freeSpins = 0;
@@ -1738,9 +1740,11 @@ function updateBagMeters() {
   }
 }
 function updateJackpots() {
-  $("jpMini").textContent = fmtDisplay(Math.floor(S.jackpots.mini));
-  $("jpMinor").textContent = fmtDisplay(Math.floor(S.jackpots.minor));
-  $("jpMajor").textContent = fmtDisplay(Math.floor(S.jackpots.major));
+  // mini/minor/major 唔累積：顯示保底×翻倍乘數（同實際派彩一致）。RANDOM 顯示累積池。
+  const m = dblMult();
+  $("jpMini").textContent = fmtDisplay(Math.floor(S.jackpots.mini * m));
+  $("jpMinor").textContent = fmtDisplay(Math.floor(S.jackpots.minor * m));
+  $("jpMajor").textContent = fmtDisplay(Math.floor(S.jackpots.major * m));
   $("jpRandom").textContent = fmtDisplay(Math.floor(S.jackpots.random));
 }
 function updateBalance() {
@@ -1896,7 +1900,7 @@ function buildPaytable() {
 $("spinBtn").addEventListener("click", () => { AudioFX.ensure(); onSpinClick(); });
 $("betUp").addEventListener("click", () => { if (S.freeSpins===0){ S.betIdx = Math.min(BETS.length-1, S.betIdx+1); updateBet(); } });
 $("betDown").addEventListener("click", () => { if (S.freeSpins===0){ S.betIdx = Math.max(0, S.betIdx-1); updateBet(); } });
-$("dblBtn").addEventListener("click", () => { if (S.freeSpins===0){ S.dblLevel = (S.dblLevel + 1) % 4; updateBet(); } });
+$("dblBtn").addEventListener("click", () => { if (S.freeSpins===0){ S.dblLevel = (S.dblLevel + 1) % 4; updateBet(); updateJackpots(); } });
 $("infoBtn").addEventListener("click", () => $("payOverlay").classList.add("show"));
 $("unitBtn").addEventListener("click", () => {
   // 统一显示单位切换：积分 <-> 金额（元）。1 元 = 10 积分。
@@ -1977,7 +1981,11 @@ function loadProfile(name) {
   S.displayMode = (data.displayMode === "yuan") ? "yuan" : "points";
   S.muted = !!data.muted;
   if (data.jackpots && typeof data.jackpots.mini === "number") {
-    S.jackpots = { mini:data.jackpots.mini, minor:data.jackpots.minor, major:data.jackpots.major, random:data.jackpots.random };
+    // mini/minor/major 唔再累積：固定保底（忽略舊存档嘅累積值）。RANDOM 保持累積。
+    S.jackpots = {
+      mini: JACKPOT_MIN.mini, minor: JACKPOT_MIN.minor, major: JACKPOT_MIN.major,
+      random: (typeof data.jackpots.random === "number") ? data.jackpots.random : JACKPOT_MIN.random
+    };
   }
   for (const c of ["green","purple","red"]) {
     const v = (data.bagCharge && typeof data.bagCharge[c] === "number" && data.bagCharge[c] >= 0) ? Math.floor(data.bagCharge[c]) : 0;
