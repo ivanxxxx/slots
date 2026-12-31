@@ -350,7 +350,7 @@ const DEBUG = new URLSearchParams(location.search).has("debug");
 // ---------- economy: 余额(元) vs 游戏积分 ----------
 // 1 元 = 10 积分。余额以「元」显示，所有派彩/投注以「积分」为单位。
 // 每次入 game 余额 1000 元 = 10000 积分。
-const GAME_VERSION = "v6.6";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
+const GAME_VERSION = "v6.7";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
 const POINTS_PER_YUAN = 10;
 const START_BALANCE_POINTS = 1000 * POINTS_PER_YUAN;   // 10000 积分 = 1000 元
 const WILD_ON_REELS = 108;            // 绿袋免费游戏注入滚轮的百搭符号数量（提示用）
@@ -1207,7 +1207,7 @@ function onReelsStopped() {
     if (newLocks > 0) { S.lockMisses = 0; AudioFX.lock(); }
     else { S.lockMisses++; }
     if (randomRewardLocked > 0) {   // 随机奖励（888+）锁格：弹提示＋灑金币
-      toast(`🎲 随机奖励锁格！+${fmtDisplay(randomRewardLocked)}`);
+      toast(`🎲 大數字锁格！+${fmtDisplay(randomRewardLocked)}`);
       AudioFX.wordComplete();
       spawnCoins(canvasW*0.5, canvasH*0.45, 25);
     }
@@ -1372,7 +1372,7 @@ const BAG_NOTICE = {
   },
   purple: {
     title: "🟣 紫色福袋引爆！",
-    desc: `锁格集数字：出数字<b>锁格</b>＋重置 3 次<br>连续 3 次无数字结束 · 锁几多格派几多 · 有机会出<b>大数字 188–688</b> · <b>888–8888 属随机奖励</b>（1% 出现）· 全屏 = <b>2×</b>`
+    desc: `锁格集数字：出数字<b>锁格</b>＋重置 3 次<br>连续 3 次无数字结束 · 锁几多格派几多 · 有机会出<b>大数字 188–8888</b> · 全屏 = <b>2×</b>`
   }
 };
 // Show the big notice and wait for the player to click spin before starting.
@@ -1724,7 +1724,7 @@ function buildPaytable() {
   html += "</table><h3>福袋奖励</h3><table>";
   html += `<tr><td style="color:#4ade80">🟢 绿色</td><td>免费游戏×5，派彩×2＋注入大量百搭符号（滚轮约 ${WILD_ON_REELS} 个百搭随机出现）</td></tr>`;
   html += `<tr><td style="color:#f87171">🔴 红色</td><td>免费游戏×10，集字母拼 MINI/MINOR/MAJOR 派对应奖金</td></tr>`;
-  html += `<tr><td style="color:#c084fc">🟣 紫色</td><td>锁格集数字：出数字锁格＋重置3次，连续3次落空结束，锁几多个格派几多，有机会出大数字 188–688；888–8888 属随机奖励（1% 出现，不计入回报率），全屏=2×</td></tr>`;
+  html += `<tr><td style="color:#c084fc">🟣 紫色</td><td>锁格集数字：出数字锁格＋重置3次，连续3次落空结束，锁几多个格派几多，有机会出大数字 188–8888，全屏=2×</td></tr>`;
   html += "</table><h3>激活方式</h3><table>";
   html += `<tr><td>福袋</td><td>出现福袋图案装入同色福袋，<b>随机引爆</b>（1-3 个可同时激活）</td></tr>`;
   html += `<tr><td>数字爆发</td><td>一屏数字图案→即时引爆充能最高福袋</td></tr>`;
