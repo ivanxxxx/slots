@@ -4,6 +4,12 @@
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
 
+## v7.2 changes — 保存進度可靠性 (per user feedback, 2026-12-31)
+
+- **修正：刷新後累积奖金跌返保底**。用戶發現刷新後 jackpot 變返保底。根因唔係 save 邏輯錯（jackpot 有被保存），而係**時序**：mobile 瀏覽器 `beforeunload` 不可靠＋定期 save 每 2 秒先一次，刷新太快會漏保存。
+- **修復**：(1) 加 `pagehide` 事件監聽（mobile 刷新／導航最可靠觸發）；(2) `markDirty()` 改做 **250ms debounce**（任何改動 250ms 內保存，唔使等 2 秒）；(3) `accumulateJackpots()` 直接 `markDirty()`（jackpot 累積即時標記）。
+- 保留每 2 秒定期 save＋`beforeunload`＋`visibilitychange` 做後備。
+
 ## v7.1 changes — RTP 重新平衡 (per user feedback, 2026-12-31)
 
 - **调低普通游戏派彩**：`PAYTABLE_K` 由 0.019522 下调到 **0.017960（−8%）**——基础线／绿袋／红袋嘅每次派彩少 8%。（最低 1 积分保底不变，所以细奖唔受影响。）
