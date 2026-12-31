@@ -193,7 +193,7 @@ const sim = `
     console.log("  red-jackpot:   ", (m.jackpotRTP*100).toFixed(2)+"%");
     console.log("  random-jackpot:", (m.randomJpRTP*100).toFixed(2)+"%");
     console.log("  purple:        ", (m.purpleRTP*100).toFixed(2)+"%");
-    console.log("  purple-random-reward(888+, excl):", (m.randomRewardRTP*100).toFixed(2)+"%");
+    console.log("  purple-random-reward(≥"+PURPLE_RANDOM_NUM_MIN+", excl):", (m.randomRewardRTP*100).toFixed(2)+"%");
     console.log("  TOTAL RTP:     ", (m.total*100).toFixed(2)+"%");
     global.__RTP_RESULT = { K: PAYTABLE_K, BS: BONUS_SCALE, verifiedRTP: m.total, ok: true };
     return;
@@ -210,7 +210,7 @@ const sim = `
   console.log("  red jackpots:      ", (u.jackpotRTP*100).toFixed(2)+"%");
   console.log("  random jackpot:    ", (u.randomJpRTP*100).toFixed(2)+"%");
   console.log("  purple lock-respin:", (u.purpleRTP*100).toFixed(2)+"%");
-  console.log("  purple random-reward(888+, excl):", (u.randomRewardRTP*100).toFixed(2)+"%");
+  console.log("  purple random-reward(≥"+PURPLE_RANDOM_NUM_MIN+", excl):", (u.randomRewardRTP*100).toFixed(2)+"%");
   console.log("  bonus frequency:   1 per", (1/u.triggersPerSpin).toFixed(1), "spins");
   console.log("  A (K-dep) =", u.A.toFixed(4), " B (BS-dep) =", u.B.toFixed(4), " J (fixed) =", u.J.toFixed(4));
 
@@ -241,7 +241,7 @@ const sim = `
   console.log("  red-jackpot:   ", (v.jackpotRTP*100).toFixed(2)+"%");
   console.log("  random-jackpot:", (v.randomJpRTP*100).toFixed(2)+"%");
   console.log("  purple:        ", (v.purpleRTP*100).toFixed(2)+"%");
-  console.log("  purple-random-reward(888+, excl):", (v.randomRewardRTP*100).toFixed(2)+"%");
+  console.log("  purple-random-reward(≥"+PURPLE_RANDOM_NUM_MIN+", excl):", (v.randomRewardRTP*100).toFixed(2)+"%");
   console.log("  TOTAL RTP:     ", (v.total*100).toFixed(2)+"%");
   // 验证目标：base+green+red-line+purple = 98%（jackpot 唔计入）
   const core = v.baseRTP + v.greenRTP + v.redLineRTP + v.purpleRTP;

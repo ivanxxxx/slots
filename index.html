@@ -368,7 +368,7 @@ const DEBUG = new URLSearchParams(location.search).has("debug");
 // ---------- economy: 余额(元) vs 游戏积分 ----------
 // 1 元 = 10 积分。余额以「元」显示，所有派彩/投注以「积分」为单位。
 // 每次入 game 余额 1000 元 = 10000 积分。
-const GAME_VERSION = "v6.8";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
+const GAME_VERSION = "v6.9";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
 const POINTS_PER_YUAN = 10;
 const START_BALANCE_POINTS = 1000 * POINTS_PER_YUAN;   // 10000 积分 = 1000 元
 const WILD_ON_REELS = 108;            // 绿袋免费游戏注入滚轮的百搭符号数量（提示用）
@@ -376,7 +376,7 @@ const WILD_ON_REELS = 108;            // 绿袋免费游戏注入滚轮的百搭
 //  1) 188–688：普通紫袋獎勵，计入 98% 核心回報率。每個重转 PURPLE_BIG_NUM_CHANCE 機會擲 1–2 個。
 //  2) 888–8888：随机奖励（同 Jackpot 一样，唔计入 98%）。每個重转 PURPLE_RANDOM_NUM_CHANCE 機會擲 1 個。
 // 兩組都只喺紫袋遊戲出現，鎖格後按面值派彩。
-let PURPLE_BIG_NUM_CHANCE = 0.03;   // 188–688（计入 98%）；sim-rtp.js 可用 SIM_BIGNUM 覆蓋
+let PURPLE_BIG_NUM_CHANCE = 0.05;   // 188–688（随机奖励，唔计入 98%）；用户要求加到 5%；sim-rtp.js 可用 SIM_BIGNUM 覆蓋
 const PURPLE_BIG_NUMS = [
   ["num188",22],["num288",18],["num388",15],["num688",12]
 ];
@@ -384,7 +384,7 @@ let PURPLE_RANDOM_NUM_CHANCE = 0.01;   // 888–8888 随机奖励（唔计入 98
 const PURPLE_RANDOM_NUMS = [
   ["num888",9],["num1888",6],["num5888",4],["num6888",3],["num8888",2]
 ];
-const PURPLE_RANDOM_NUM_MIN = 888;   // >= 呢個面值嘅鎖格數字屬随机奖励（唔计入核心 RTP）
+const PURPLE_RANDOM_NUM_MIN = 88;   // >= 呢個面值嘅鎖格數字屬随机奖励（唔计入核心 RTP）。用戶決定 88 分以上都算。
 // 紫袋滚轮视觉：就算锁唔到大数字，大数字都会时不时飞经滚轮俾玩家睇到（纯视觉，唔影响派彩／锁格）。
 // 加权跟真实奖励分布：188–688 较常见，888–8888 稀有（见到就兴奋）。
 let PURPLE_STRIP_BIGNUM_RATE = 0.04;   // 每个非结果格注入大数字嘅概率（纯视觉，不影响 RTP）
@@ -394,8 +394,8 @@ const PURPLE_STRIP_BIG_NUMS = [
 ];
 // 绿袋免费游戏结果格嘅百搭注入率（每个普通格变百搭嘅概率）。sim-rtp.js 可用 SIM_WILD 覆盖来校準。
 let WILD_INJECT_RATE = 0.12;
-// 数字爆发阈值：一屏出现这么多数字图案就引爆福袋（40% of a 5x4 grid = 8）
-const NUMBER_BURST_THRESHOLD = Math.round(REELS * ROWS * 0.4);
+// 数字爆发阈值：一屏出现这么多数字图案就引爆福袋（用户要求 6 个，40%→30% of a 5x4 grid）
+const NUMBER_BURST_THRESHOLD = 6;
 
 // ---------- bag images (base64 WebP data URIs — injected by assets/process_bag.py) ----------
 // 用户提供的福袋图片，改色做绿/红/紫三 variants。背景已剷走（透明）。
@@ -437,7 +437,7 @@ const SYMBOLS = {
 const BASE_PAYOUTS = {
   fish:[4,10,25], rabbit:[6,15,40], tiger:[10,25,60], dragon:[15,40,100], panda:[20,60,200]
 };
-let PAYTABLE_K = 0.016792;     // tuned by sim-rtp.js
+let PAYTABLE_K = 0.019522;     // tuned by sim-rtp.js
 let BONUS_SCALE = 1.000000;    // tuned by sim-rtp.js
 function PAYOUTS_of(sym) { return BASE_PAYOUTS[sym].map(m => m * PAYTABLE_K); }
 
@@ -637,7 +637,8 @@ function evaluate(grid, bet) {
         else break;
       }
       if (count >= 3) {
-        const payout = PAYOUTS_of(target)[count-3] * bet;
+        // 任何中獎至少派 1 积分：避免低符號（魚）喺低注碼時派彩 <1 取整變「0 积分」
+        const payout = Math.max(1, PAYOUTS_of(target)[count-3] * bet);
         if (!best || payout > best.payout) best = { line, symbol:target, count, payout };
       }
     }
@@ -1299,10 +1300,15 @@ function onReelsStopped() {
   const numCount = countNumbers(grid);
   const burst = numCount >= NUMBER_BURST_THRESHOLD;
   if (burstColor || burst) {
-    if (burst) toast("数字爆发！福袋引爆");
-    const n = rollBagCount();
-    const primary = burstColor || mostChargedBag();
-    const colors = selectBurstBags(n, primary);
+    let colors;
+    if (burst) {
+      // 数字爆发 → 紫袋（集数字游戏）：数字同紫袋主题一致
+      toast("数字爆发！紫袋引爆");
+      colors = ["purple"];
+    } else {
+      const n = rollBagCount();
+      colors = selectBurstBags(n, burstColor || mostChargedBag());
+    }
     triggerBagBursts(colors);  // queue the bag game(s)
   }
   // 免费游戏由玩家控制：剩低免费旋转时等玩家撳「免费 ×N」继续；成铺福袋游戏完就 maybeEndSession
