@@ -411,7 +411,7 @@ const DEBUG = new URLSearchParams(location.search).has("debug");
 // ---------- economy: 余额(元) vs 游戏积分 ----------
 // 1 元 = 10 积分。余额以「元」显示，所有派彩/投注以「积分」为单位。
 // 每次入 game 余额 1000 元 = 10000 积分。
-const GAME_VERSION = "v7.9";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
+const GAME_VERSION = "v7.10";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
 const POINTS_PER_YUAN = 10;
 const START_BALANCE_POINTS = 1000 * POINTS_PER_YUAN;   // 10000 积分 = 1000 元
 const WILD_ON_REELS = 108;            // 绿袋免费游戏注入滚轮的百搭符号数量（提示用）
@@ -661,7 +661,7 @@ function generateGrid(bet, freeSpinMode) {
   const burstChance = 0.002 + Math.min(0.008, S.spinsSinceBurst * 0.0004);
   if (S.spinsSinceBurst >= 150 || rand() < burstChance) {
     const nums = ["num8","num18","num38","num68","num88"];
-    const act = ACTIVATION[bet] || "num8";
+    const act = ACTIVATION[bet] || ACTIVATION[BETS[S.betIdx]];   // v7.10：翻倍时激活图案跟随基础投注档（显示值=有效投注）
     let placed = 0, attempts = 0;
     while (placed < NUMBER_BURST_THRESHOLD + Math.floor(rand()*3) && attempts < 40) {
       attempts++;
@@ -1012,7 +1012,7 @@ function drawSymbol(c2, id, x, y, w, h) {
     c2.fillStyle = "rgba(127,29,29,.28)";
     roundRect(c2, x+npad*1.7, y+npad*1.7, w-2*npad*1.7, h-2*npad*1.7, w*0.1); c2.fill();
     drawOrnateFrame(c2, x, y, w, h);
-    const txt = String(s.value);
+    const txt = String(s.value * dblMult());   // v7.10：面值随翻倍投注放大（显示层，唔影响符号身份/RTP）
     const fs = h * (txt.length<=2 ? 0.40 : txt.length<=4 ? 0.30 : 0.22);
     c2.font = `900 ${fs}px -apple-system,sans-serif`;
     c2.textAlign = "center"; c2.textBaseline = "middle";
@@ -1287,7 +1287,7 @@ function onReelsStopped() {
       if (SYMBOLS[grid[r][c]] && SYMBOLS[grid[r][c]].type === "number" && !S.lockedGrid[r][c]) {
         S.lockedGrid[r][c] = grid[r][c];
         newLocks++;
-        if (SYMBOLS[grid[r][c]].value >= PURPLE_RANDOM_NUM_MIN) randomRewardLocked += SYMBOLS[grid[r][c]].value;
+        if (SYMBOLS[grid[r][c]].value >= PURPLE_RANDOM_NUM_MIN) randomRewardLocked += SYMBOLS[grid[r][c]].value * dblMult();   // v7.10：分类用 base 值，累加用缩放值（同滚轮显示一致）
       }
     }
     if (newLocks > 0) { S.lockMisses = 0; AudioFX.lock(); }
@@ -1758,7 +1758,7 @@ function updateBet() {
   $("betEl").textContent = fmtAmountNumber(effectiveBet());
   const lbl = $("betLblEl");
   if (lbl) lbl.textContent = S.displayMode === "points" ? "投注·积分" : "投注·金额";
-  $("actSymEl").textContent = SYMBOLS[ACTIVATION[BETS[S.betIdx]]].value;
+  $("actSymEl").textContent = SYMBOLS[ACTIVATION[BETS[S.betIdx]]].value * dblMult();   // v7.10：激活图案显示随翻倍放大
   const dbl = $("dblBtn");
   dbl.textContent = "翻倍 ×" + Math.pow(2, S.dblLevel);
   dbl.classList.toggle("on", S.dblLevel > 0);
