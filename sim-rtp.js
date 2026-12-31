@@ -48,7 +48,11 @@ global.clearTimeout = noop; global.setTimeout = (fn) => 0;
 
 const sim = `
 ;(function runSim(){
-  const BET = parseInt(process.env.SIM_BET || "88", 10);
+  // v7.11: SIM_DBL 設定翻倍 level（0/1/2/3 = ×1/×2/×4/×8），BET 自動乘 2^DBL，
+  // 用嚟量度 boost 對各乘數 RTP 嘅影響。
+  const DBL = parseInt(process.env.SIM_DBL || "0", 10);
+  S.dblLevel = DBL;
+  const BET = parseInt(process.env.SIM_BET || "88", 10) * Math.pow(2, DBL);
   const N = parseInt(process.env.SIM_N || "400000", 10);
   const NOWRITE = !!process.env.SIM_NOWRITE;   // measure only, don't tune/write
   if (process.env.SIM_WILD) WILD_INJECT_RATE = parseFloat(process.env.SIM_WILD);   // override wild injection rate for calibration
@@ -87,7 +91,8 @@ const sim = `
             if (!letterGot[d.color].includes(d.letter)) letterGot[d.color].push(d.letter);
             if (WORDS[d.color].needed.every(L => letterGot[d.color].includes(L))) {
               const jpKey = BAG_JP[d.color];
-              C.jackpot += Math.floor(jackpots[jpKey]);
+              // v7.11: 對齊實際 onReelsStopped 拼詞派彩——prize = 保底 × dblMult()
+              C.jackpot += Math.floor(jackpots[jpKey] * dblMult());
               jackpots[jpKey] = JACKPOT_MIN[jpKey];   // reset to floor
               letterGot[d.color] = [];                // repeatable
             }
@@ -122,8 +127,9 @@ const sim = `
         else payout += v;
       }
       if (locked.length >= REELS*ROWS) { payout *= 2; randomReward *= 2; }   // full screen = 2x
-      C.purple += payout;
-      C.randomReward += randomReward;
+      const dm = dblMult();   // v7.11: 對齊實際 endPurpleGame（payout *= dblMult），否則 ×2+ 量度會低估
+      C.purple += payout * dm;
+      C.randomReward += randomReward * dm;
     }
   }
 
@@ -152,9 +158,7 @@ const sim = `
     for (let i = 0; i < N; i++) {
       totalBet += BET;
       // progressive jackpots grow on every PAID spin
-      jackpots.mini  += BET * JP_RATE.mini;
-      jackpots.minor += BET * JP_RATE.minor;
-      jackpots.major += BET * JP_RATE.major;
+      // v7.11: 對齊實際遊戲（accumulateJackpots）——mini/minor/major 唔累積（留喺保底），淨係 RANDOM 累積。
       jackpots.random += BET * JP_RATE.random;
       if (rand() < RANDOM_JP_CHANCE) {           // 随机 jackpot 随机引爆
         C.randomJp += Math.floor(jackpots.random);
