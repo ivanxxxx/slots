@@ -44,6 +44,7 @@ global.performance = { now: () => Date.now() };
 global.requestAnimationFrame = noop;
 global.location = { href: "https://example.com/slots/", protocol: "https:" };
 global.clearTimeout = noop; global.setTimeout = (fn) => 0;
+global.setInterval = () => 0;   // 用户系统嘅自动保存／每日奖励 interval 唔好 keep住 Node process
 
 const tests = `
 ;(function runBurstTests(){

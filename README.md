@@ -4,6 +4,13 @@
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
 
+## v7.0 changes — 用户系统 (per user feedback, 2026-12-31)
+
+- **可选登入**：topbar 新增 👤 按钮。玩家可以输入用户名登入（可选，不登入都玩到）。
+- **自动保存进度**：余额、投注设定、显示单位、静音、累积奖金全部自动保存到浏览器（localStorage）。每 2 秒（如有改动）＋切后台／关页时保存。刷新／重开游戏进度不会丢失。**所有人（包括未登入嘅游客）都自动保存**——避免玩家丢失进度。
+- **每日奖励**：**登入玩家**每个日历日第一次开游戏时派 **1,000 元（10,000 积分）**入余额（新profile当天唔派，由第二日开始）。每分钟检查一次（捕捉午夜后第一次活动）＋切回前台时检查。
+- **技术说明**：游戏系静态 GitHub Pages（无后端），所以存档用 **localStorage（跟设备）**——同一浏览器内进度保存，但**换机唔同步**。以后如需跨设备同步，可接 Firebase/Supabase（存档逻辑可重用）。登入 modal 内已注明呢个限制。
+
 ## v6.9 changes (per user feedback, 2026-12-31)
 
 - **「0 积分」修复**：派彩公式係 `基礎倍數 × PAYTABLE_K × 注碼`。魚（最低符號，倍數 4）喺低注碼時派彩 <1（如 bet 8 → 0.62），向下取整就變「0 积分」。而家**任何中獎至少派 1 积分**（`Math.max(1, payout)`），彻底消除「0 积分」。大奖（熊猫／龙）唔受影响。
@@ -105,6 +112,8 @@ Component breakdown at bet 88 (approx, v6.9): base payline ~40%, **green ~43%**,
 ## Tech
 
 Single self-contained HTML file (the three bag images are embedded as base64 WebP data URIs). No dependencies, no build step, no backend, no tracking. PWA with offline service worker. All audio synthesized via WebAudio (zero audio assets).
+
+**User system (v7.0):** optional login (username) + auto-save of progress to **localStorage** (device-local, no backend) + a daily 1,000 元 bonus for logged-in players. Because the site is static (GitHub Pages), progress is saved per-browser and does **not** sync across devices; a Firebase/Supabase backend can be added later for cross-device accounts (the save logic is reusable).
 
 **Versioning & cache:** the game shows its version in the bottom-left corner (and in the console), e.g. `v6.3` — check it to confirm you're on the latest build. The service worker is **network-first** (online always fetches the newest `index.html`/`sw.js`, offline falls back to cache), so browser/SW cache no longer pins players to an old version.
 

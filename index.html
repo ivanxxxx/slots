@@ -272,6 +272,29 @@
   #debugPanel .dp { background:#a855f7; color:#fff; } #debugPanel .da { background:#f59e0b; color:#3a0d0d; }
   #verTag { position:fixed; bottom:6px; left:8px; z-index:40; font-size:10px; letter-spacing:1px;
     color:#d4a05a; opacity:.5; pointer-events:none; user-select:none; }
+
+  /* ---- 用户系统：登入 modal ---- */
+  #loginBtn.on { box-shadow:0 0 0 2px rgba(74,222,128,.7), 0 0 12px rgba(74,222,128,.5); }
+  #loginOverlay { position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.65); backdrop-filter:blur(3px); }
+  #loginOverlay.show { display:flex; }
+  #loginModal { width:min(320px, 88vw); background:linear-gradient(160deg,#2a0a10,#1a0508);
+    border:1.5px solid rgba(253,230,138,.5); border-radius:16px; padding:18px 18px 16px;
+    box-shadow:0 20px 60px rgba(0,0,0,.8); text-align:center; }
+  #loginModal .lm-title { font-size:17px; font-weight:900; color:#fde68a; letter-spacing:1px; margin-bottom:12px; }
+  #loginModal .lm-hint { font-size:13px; color:#e9d5ff; margin-bottom:12px; line-height:1.5; }
+  #loginModal .lm-hint b { color:#fde68a; }
+  #loginNameInput { width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px;
+    border:1.5px solid rgba(253,230,138,.4); background:rgba(0,0,0,.4); color:#fde68a;
+    font-size:15px; font-weight:700; text-align:center; outline:none; margin-bottom:12px; }
+  #loginNameInput:focus { border-color:rgba(253,230,138,.8); }
+  #loginModal .lm-btns { display:flex; gap:10px; justify-content:center; }
+  #loginModal .lm-btns button { flex:1; padding:10px 0; border:none; border-radius:10px; font-size:14px;
+    font-weight:800; cursor:pointer; }
+  #loginModal .lm-primary { background:linear-gradient(135deg,#fbbf24,#f59e0b); color:#3a0d0d; }
+  #loginModal .lm-danger { background:linear-gradient(135deg,#f87171,#ef4444); color:#fff; }
+  #loginModal .lm-btns button:not(.lm-primary):not(.lm-danger) { background:rgba(255,255,255,.12); color:#e9d5ff; }
+  #loginModal .lm-note { font-size:10px; color:rgba(233,213,255,.55); margin-top:10px; line-height:1.4; }
 </style>
 </head>
 <body>
@@ -288,6 +311,7 @@
       <div class="topbtns">
         <button class="iconbtn unitbtn" id="unitBtn" title="切换显示单位：金额(元) / 积分">分</button>
         <button class="iconbtn" id="muteBtn">🔊</button>
+        <button class="iconbtn" id="loginBtn" title="用户／登入：保存进度＋每日奖励">👤</button>
         <button class="iconbtn" id="infoBtn">?</button>
       </div>
     </div>
@@ -326,6 +350,29 @@
   <div id="bigWin"><div class="bw1" id="bwLabel">TOTAL WIN</div><div class="bw2" id="bwAmt">0</div></div>
   <div id="toast"></div>
   <div id="verTag"></div>
+
+  <!-- 用户系统：登入 modal -->
+  <div id="loginOverlay">
+    <div id="loginModal">
+      <div class="lm-title">👤 用户系统</div>
+      <div id="loginLoggedOut">
+        <div class="lm-hint">登入以保存进度＋<b>每日 0 点派 1,000 元</b></div>
+        <input id="loginNameInput" type="text" placeholder="用户名" maxlength="20" autocomplete="off">
+        <div class="lm-btns">
+          <button id="loginDoBtn" class="lm-primary">登入</button>
+          <button id="loginCancelBtn">取消</button>
+        </div>
+        <div class="lm-note">进度保存喺呢个浏览器（本地）。换机同步需要云端账户。</div>
+      </div>
+      <div id="loginLoggedIn" style="display:none">
+        <div class="lm-hint">已登入：<b id="loginCurrentName"></b></div>
+        <div class="lm-btns">
+          <button id="loginLogoutBtn" class="lm-danger">登出</button>
+          <button id="loginCancelBtn2">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div id="letterHud">
     <div class="hud-head"><span class="hud-grip">⠿</span><span class="hud-title">🔤 字母收集</span><button class="hud-collapse" type="button">▾</button></div>
@@ -368,7 +415,7 @@ const DEBUG = new URLSearchParams(location.search).has("debug");
 // ---------- economy: 余额(元) vs 游戏积分 ----------
 // 1 元 = 10 积分。余额以「元」显示，所有派彩/投注以「积分」为单位。
 // 每次入 game 余额 1000 元 = 10000 积分。
-const GAME_VERSION = "v6.9";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
+const GAME_VERSION = "v7.0";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
 const POINTS_PER_YUAN = 10;
 const START_BALANCE_POINTS = 1000 * POINTS_PER_YUAN;   // 10000 积分 = 1000 元
 const WILD_ON_REELS = 108;            // 绿袋免费游戏注入滚轮的百搭符号数量（提示用）
@@ -1652,6 +1699,7 @@ function updateJackpots() {
 }
 function updateBalance() {
   $("balEl").textContent = fmtDisplay(S.balance);   // 统一显示单位（玩家可切换 金额/积分）
+  markDirty();   // 余额变动 → 标记自动保存
 }
 function updateBet() {
   $("betEl").textContent = fmtAmountNumber(effectiveBet());
@@ -1661,6 +1709,7 @@ function updateBet() {
   const dbl = $("dblBtn");
   dbl.textContent = "翻倍 ×" + Math.pow(2, S.dblLevel);
   dbl.classList.toggle("on", S.dblLevel > 0);
+  markDirty();   // 投注变动 → 标记自动保存
 }
 function updateSpinBtn() {
   const btn = $("spinBtn");
@@ -1818,6 +1867,7 @@ $("muteBtn").addEventListener("click", () => {
   $("muteBtn").textContent = S.muted ? "🔇" : "🔊";
   if (S.muted) { AudioFX.spinStop(); }
   else { AudioFX.ensure(); }
+  markDirty();   // 静音设定 → 标记自动保存
 });
 window.addEventListener("resize", layout);
 
@@ -1834,6 +1884,145 @@ if (DEBUG) {
   });
 }
 
+// ---------- 用户系统：本地存档＋登入＋每日奖励 ----------
+// 静态 GitHub Pages 无后端，所以存档用 localStorage（跟设备）。以后接 Firebase 可重用呢啲逻辑。
+const SAVE_PREFIX = "fudai_profile_";
+const CURRENT_KEY = "fudai_current";
+const DAILY_BONUS_POINTS = 10000;   // 每日奖励 1,000 元 = 10,000 积分
+let _lastBonusDate = null;          // 上次派每日奖励嘅日期（YYYY-MM-DD）
+let _saveDirty = false;
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function currentProfile() {
+  try { return localStorage.getItem(CURRENT_KEY) || "guest"; } catch(_) { return "guest"; }
+}
+function isLoggedIn() { return currentProfile() !== "guest"; }
+
+function defaultSave() {
+  return {
+    balance: START_BALANCE_POINTS,
+    betIdx: 3, dblLevel: 0,
+    displayMode: "points",
+    muted: false,
+    jackpots: { mini: JACKPOT_MIN.mini, minor: JACKPOT_MIN.minor, major: JACKPOT_MIN.major, random: JACKPOT_MIN.random },
+    lastBonusDate: todayStr(),   // 新profile当天唔派（由第二日开始先有每日奖励）
+    savedAt: Date.now()
+  };
+}
+
+function writeSave(name, data) {
+  try { localStorage.setItem(SAVE_PREFIX + name, JSON.stringify(data)); } catch(_) {}
+}
+function loadProfile(name) {
+  let data = null;
+  try {
+    const raw = localStorage.getItem(SAVE_PREFIX + name);
+    if (raw) data = JSON.parse(raw);
+  } catch(_) {}
+  if (!data || typeof data.balance !== "number") { data = defaultSave(); writeSave(name, data); }
+  S.balance = data.balance;
+  S.betIdx = (typeof data.betIdx === "number") ? data.betIdx : 3;
+  S.dblLevel = (typeof data.dblLevel === "number") ? data.dblLevel : 0;
+  S.displayMode = (data.displayMode === "yuan") ? "yuan" : "points";
+  S.muted = !!data.muted;
+  if (data.jackpots && typeof data.jackpots.mini === "number") {
+    S.jackpots = { mini:data.jackpots.mini, minor:data.jackpots.minor, major:data.jackpots.major, random:data.jackpots.random };
+  }
+  _lastBonusDate = data.lastBonusDate || null;
+  _saveDirty = false;
+  updateBalance(); updateBet(); updateJackpots();
+  $("unitBtn").textContent = S.displayMode === "points" ? "分" : "元";
+  $("muteBtn").textContent = S.muted ? "🔇" : "🔊";
+  updateLoginBtn();
+}
+function saveGame() {
+  const name = currentProfile();
+  writeSave(name, {
+    balance: S.balance,
+    betIdx: S.betIdx, dblLevel: S.dblLevel,
+    displayMode: S.displayMode,
+    muted: S.muted,
+    jackpots: { mini:S.jackpots.mini, minor:S.jackpots.minor, major:S.jackpots.major, random:S.jackpots.random },
+    lastBonusDate: _lastBonusDate,
+    savedAt: Date.now()
+  });
+  _saveDirty = false;
+}
+function markDirty() { _saveDirty = true; }
+
+// 自动保存：每 2 秒（如有改动）＋切后台／关页时
+setInterval(() => { if (_saveDirty) saveGame(); }, 2000);
+window.addEventListener("beforeunload", () => { if (_saveDirty) saveGame(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && _saveDirty) saveGame(); });
+
+// 每日奖励：登入玩家每个日历日第一次开游戏时派 10,000 积分
+function checkDailyBonus() {
+  if (!isLoggedIn()) return;
+  const today = todayStr();
+  if (_lastBonusDate !== today) {
+    S.balance += DAILY_BONUS_POINTS;
+    _lastBonusDate = today;
+    updateBalance();
+    saveGame();
+    toast(`🎁 每日奖励！+${fmtDisplay(DAILY_BONUS_POINTS)}`);
+    spawnCoins(canvasW*0.5, canvasH*0.4, 30);
+    AudioFX.coinDrop(3);
+  }
+}
+setInterval(checkDailyBonus, 60000);   // 每分钟检查（捕捉午夜后第一次活动）
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDailyBonus(); });
+
+// 登入／登出
+function updateLoginBtn() {
+  const btn = $("loginBtn");
+  const name = currentProfile();
+  if (name === "guest") { btn.classList.remove("on"); btn.title = "登入保存进度＋每日奖励"; }
+  else { btn.classList.add("on"); btn.title = "已登入：" + name; }
+}
+function login(name) {
+  name = (name || "").trim();
+  if (!name) { toast("请输入用户名"); return; }
+  if (_saveDirty) saveGame();   // 先保存而家嘅profile
+  try { localStorage.setItem(CURRENT_KEY, name); } catch(_) {}
+  loadProfile(name);
+  checkDailyBonus();
+  toast("已登入：" + name);
+}
+function logout() {
+  if (_saveDirty) saveGame();
+  try { localStorage.removeItem(CURRENT_KEY); } catch(_) {}
+  loadProfile("guest");
+  toast("已登出（进度已本地保存）");
+}
+$("loginBtn").addEventListener("click", () => {
+  if (isLoggedIn()) {
+    $("loginCurrentName").textContent = currentProfile();
+    $("loginLoggedOut").style.display = "none";
+    $("loginLoggedIn").style.display = "block";
+  } else {
+    $("loginLoggedOut").style.display = "block";
+    $("loginLoggedIn").style.display = "none";
+    $("loginNameInput").value = "";
+  }
+  $("loginOverlay").classList.add("show");
+});
+$("loginCancelBtn").addEventListener("click", () => $("loginOverlay").classList.remove("show"));
+$("loginCancelBtn2").addEventListener("click", () => $("loginOverlay").classList.remove("show"));
+$("loginDoBtn").addEventListener("click", () => {
+  login($("loginNameInput").value);
+  $("loginOverlay").classList.remove("show");
+});
+$("loginNameInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { login($("loginNameInput").value); $("loginOverlay").classList.remove("show"); }
+});
+$("loginLogoutBtn").addEventListener("click", () => {
+  logout();
+  $("loginOverlay").classList.remove("show");
+});
+
 // ---------- boot ----------
 $("verTag").textContent = GAME_VERSION;   // 左下角版本號：確認浏览器缓存係咪最新
 console.log("🧧 發袋 FU DAI", GAME_VERSION);
@@ -1842,6 +2031,8 @@ makeHudInteractive("letterHud");   // 免费游戏 HUD 可拖动＋可收起
 makeHudInteractive("lockHud");
 buildBagMeters();
 buildPaytable();
+loadProfile(currentProfile());   // 载入用户存档（或建立新 guest 存档）
+checkDailyBonus();               // 每日奖励检查（登入玩家）
 updateBalance();
 updateBet();
 updateSpinBtn();
