@@ -245,11 +245,11 @@ const sim = `
   console.log("  purple:        ", (v.purpleRTP*100).toFixed(2)+"%");
   console.log("  purple-random-reward(≥"+PURPLE_RANDOM_NUM_MIN+", excl):", (v.randomRewardRTP*100).toFixed(2)+"%");
   console.log("  TOTAL RTP:     ", (v.total*100).toFixed(2)+"%");
-  // 验证目标：base+green+red-line+purple = 98%（jackpot 唔计入）
+  // 验证目标：base+green+red-line+purple = CORE_TARGET（jackpot 唔计入）
   const core = v.baseRTP + v.greenRTP + v.redLineRTP + v.purpleRTP;
   const ok = Math.abs(core - CORE_TARGET) < 0.01;
   console.log("  CORE RTP (excl. jackpots):", (core*100).toFixed(2)+"%");
-  console.log(ok ? "\\n✓ Core RTP within 1% of 98%" : "\\n✗ Core RTP off — re-run or adjust");
+  console.log(ok ? "\\n✓ Core RTP within 1% of " + (CORE_TARGET*100) + "%" : "\\n✗ Core RTP off — re-run or adjust");
   global.__RTP_RESULT = { K, BS, verifiedRTP: core, ok };
 })();
 `;

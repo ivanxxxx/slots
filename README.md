@@ -1,8 +1,15 @@
 # 發袋 FU DAI v6 — Lucky Fortune Slots
 
-**熊貓機台風格 · 三色福袋 · 四個累積奖金（含隨機 Jackpot）· 集字母拼詞 · 鎖格集數字 · 百搭符號 · 4×5 棋盤 · 98% 核心回報率**
+**熊貓機台風格 · 三色福袋 · 四個累積奖金（含隨機 Jackpot）· 集字母拼詞 · 鎖格集數字 · 百搭符號 · 4×5 棋盤 · 90% 核心回報率**
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
+
+## v7.3 changes — 普通游戏随机百搭＋隐藏链接 (per user feedback, 2026-12-31)
+
+- **普通投注游戏加入随机百搭**：新增 `BASE_WILD_INJECT_RATE = 0.02`——普通游戏（非免费游戏）每个普通格有 2% 机会变百搭，百搭代替任何动物图案完成连线。实测注入率 ~1.94%。
+- **RTP 重新校準**：因为普通游戏派彩上升（base 37.1%→41.5%），`PAYTABLE_K` 由 0.017960 下调到 **0.016205（−9.8%）**，核心 RTP 维持 **90.11%**。总 RTP ~141%。
+- **隐藏链接设定余额**：`?bal=<积分>` 参数设定余额（1 元 = 10 积分）。例如 `?bal=1000000` = 100 万元。打开后设定余额＋保存，然后自动清走 URL 参数（刷新不会重复设定）。
+- **sim-rtp.js**：修正过时的「98%」讯息文字，改为动态引用 `CORE_TARGET`。
 
 ## v7.2 changes — 保存進度可靠性 (per user feedback, 2026-12-31)
 
@@ -101,17 +108,17 @@ All amounts are in **积分** (1 元 = 10 积分).
 - **游戏积分 (game points)**: **1 元 = 10 积分**. All **payouts, bets and jackpots** are denominated in **积分** (a session starts with **10,000 积分**).
 - The player can toggle the display unit with the top-right button (「分」／「元」): every number on screen — balance, bets, jackpots, payouts, paytable — switches between 积分 and 元 accordingly. Default is 积分.
 
-## RTP ≈ 98% core (Monte Carlo tuned; jackpots excluded)
+## RTP ≈ 90% core (Monte Carlo tuned; jackpots excluded)
 
 `sim-rtp.js` evals the game's actual script, runs 1.5M spins (including all bonus games, jackpot accumulation, letter collection, lock-and-respin and the green wild injection), and solves for `PAYTABLE_K`. **`BONUS_SCALE` is pinned to 1.0** so the purple payout equals the locked numbers' face-value sum (数字即派彩). The green wild-injection rate (`WILD_INJECT_RATE = 0.12`) was tuned so the green game stays exciting without dominating the RTP.
 
-**v6: the four jackpots (MINI/MINOR/MAJOR/RANDOM) are excluded from the 98% target** (user decision — 纯随机开心派奖). The tuner solves `base + green + red-line + purple = 98%` (core RTP). Current verified core RTP at bet 88: **97.74%** (`PAYTABLE_K = 0.019522`, v6.9). The random jackpot (100,000 积分 floor) contributes an analytical ~0.7% on top (trigger chance 1/360,000 × floor + accumulation rate).
+**v6: the four jackpots (MINI/MINOR/MAJOR/RANDOM) are excluded from the core target** (user decision — 纯随机开心派奖). The tuner solves `base + green + red-line + purple = CORE_TARGET` (core RTP). **v7.1: core target lowered from 98% to 90%** (`CORE_TARGET = 0.90`, user decision — 调低普通游戏派彩、加快累积奖金速度). Current verified core RTP at bet 88: **90.11%** (`PAYTABLE_K = 0.016205`, v7.3). The random jackpot (100,000 积分 floor) contributes an analytical ~0.84% on top (trigger chance 1/360,000 × floor + accumulation rate).
 
 **v6.9: purple locks ≥88 积分 are ALSO excluded from the 98% target** (user decision — 随机奖励). The purple core is now only the small base-pool numbers 8/18/38/68 (~4.9%); the 88+ random rewards contribute ~24.3% on top. Because the purple core shrank so much, `PAYTABLE_K` rose from 0.016792 (v6.5) to 0.019522 — base/green/red-line payouts are now ~11% HIGHER than the no-big-numbers baseline (0.017544). Any win also pays a minimum of 1 积分 (fixes "0 积分" from low-symbol wins at low bets; does not affect the bet-88 calibration since bet-88 wins are already ≥1).
 
 Component breakdown at bet 88 (approx, v6.9): base payline ~40%, **green ~43%**, red line-wins ~9%, **purple core ~5%**; excluded extras: purple 88+ random reward ~24%, red jackpots ~24%, random jackpot ~0.7%. All-in RTP ≈147%. Bonuses trigger ~1 per 17 spins.
 
-**Note on bet size:** the jackpot floors (1,500/3,000/20,000/100,000) and the purple face-value payouts are fixed 积分 amounts that do **not** scale with the bet. So the effective RTP is higher at low bets and ≈98% core at bet 88. This is inherent to fixed-floor jackpots + face-value purple payouts; raise the bet for the tuned 98% figure.
+**Note on bet size:** the jackpot floors (1,500/3,000/20,000/100,000) and the purple face-value payouts are fixed 积分 amounts that do **not** scale with the bet. So the effective RTP is higher at low bets and ≈90% core at bet 88. This is inherent to fixed-floor jackpots + face-value purple payouts; raise the bet for the tuned 90% figure.
 
 ## Testing
 
@@ -134,7 +141,7 @@ Single self-contained HTML file (the three bag images are embedded as base64 Web
 
 - 39/39 logic tests pass (`node test-logic.js`).
 - 16/16 burst-logic tests pass (`node test-burst.js`).
-- RTP simulation verifies core ≈98% (`node sim-rtp.js`, 1.5M spins; jackpots excluded per v6).
+- RTP simulation verifies core ≈90% (`node sim-rtp.js`, 1.5M spins; jackpots excluded per v6, core target lowered to 90% per v7.1).
 - headless-Chrome screenshots verify the 4×5 main view with four jackpots (incl. RANDOM), the 积分/元 unit toggle, the persistent burst notice, manual free-spin buttons (免费 ×N / 🟣 重转 / 继 续), and the coin charge overlay.
 
 ## Files

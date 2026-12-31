@@ -415,7 +415,7 @@ const DEBUG = new URLSearchParams(location.search).has("debug");
 // ---------- economy: 余额(元) vs 游戏积分 ----------
 // 1 元 = 10 积分。余额以「元」显示，所有派彩/投注以「积分」为单位。
 // 每次入 game 余额 1000 元 = 10000 积分。
-const GAME_VERSION = "v7.2";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
+const GAME_VERSION = "v7.3";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
 const POINTS_PER_YUAN = 10;
 const START_BALANCE_POINTS = 1000 * POINTS_PER_YUAN;   // 10000 积分 = 1000 元
 const WILD_ON_REELS = 108;            // 绿袋免费游戏注入滚轮的百搭符号数量（提示用）
@@ -441,6 +441,8 @@ const PURPLE_STRIP_BIG_NUMS = [
 ];
 // 绿袋免费游戏结果格嘅百搭注入率（每个普通格变百搭嘅概率）。sim-rtp.js 可用 SIM_WILD 覆盖来校準。
 let WILD_INJECT_RATE = 0.12;
+// 普通投注游戏嘅随机百搭注入率（用户要求：普通游戏都加入随机百搭可以连线）。每个普通格变百搭嘅概率。
+let BASE_WILD_INJECT_RATE = 0.02;
 // 数字爆发阈值：一屏出现这么多数字图案就引爆福袋（用户要求 6 个，40%→30% of a 5x4 grid）
 const NUMBER_BURST_THRESHOLD = 6;
 
@@ -484,7 +486,7 @@ const SYMBOLS = {
 const BASE_PAYOUTS = {
   fish:[4,10,25], rabbit:[6,15,40], tiger:[10,25,60], dragon:[15,40,100], panda:[20,60,200]
 };
-let PAYTABLE_K = 0.017960;     // tuned by sim-rtp.js（v7.1：用户要求调低普通派彩 → -8%，由 0.019522）
+let PAYTABLE_K = 0.016205;     // tuned by sim-rtp.js（v7.1：用户要求调低普通派彩 → -8%，由 0.019522）
 let BONUS_SCALE = 1.000000;    // tuned by sim-rtp.js
 function PAYOUTS_of(sym) { return BASE_PAYOUTS[sym].map(m => m * PAYTABLE_K); }
 
@@ -601,6 +603,14 @@ function generateGrid(bet, freeSpinMode) {
     for (let r = 0; r < REELS; r++) for (let c = 0; c < ROWS; c++) {
       const cell = grid[r][c];
       if (SYMBOLS[cell] && SYMBOLS[cell].type === "normal" && rand() < WILD_INJECT_RATE) grid[r][c] = "wild";
+    }
+  }
+  // BASE game wild injection (user request): 普通投注游戏都加入随机百搭，可以连线。
+  // 比率较低（BASE_WILD_INJECT_RATE），百搭随机出现、代替任何动物图案完成连线。
+  if (freeSpinMode === null) {
+    for (let r = 0; r < REELS; r++) for (let c = 0; c < ROWS; c++) {
+      const cell = grid[r][c];
+      if (SYMBOLS[cell] && SYMBOLS[cell].type === "normal" && rand() < BASE_WILD_INJECT_RATE) grid[r][c] = "wild";
     }
   }
   // RED letter game: seed letter symbols onto the grid.
@@ -2032,6 +2042,25 @@ $("loginLogoutBtn").addEventListener("click", () => {
   $("loginOverlay").classList.remove("show");
 });
 
+// 隐藏链接：?bal=<积分> 设定余额（用户要求：默认 100,000 元 = 1,000,000 积分）。
+// 打开后设定余额＋保存，然后清走 URL 参数（避免刷新重复设定）。
+function applyBalanceParam() {
+  try {
+    const params = new URLSearchParams(location.search);
+    if (!params.has("bal")) return;
+    const points = parseInt(params.get("bal"), 10);
+    if (isNaN(points) || points < 0) return;
+    S.balance = points;
+    markDirty();   // 保存
+    updateBalance();
+    // 清走 ?bal 参数（保留其他参数），刷新时唔会重复设定
+    params.delete("bal");
+    const qs = params.toString();
+    history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
+    toast("💰 余额已设定：" + fmtDisplay(points));
+  } catch(_) {}
+}
+
 // ---------- boot ----------
 $("verTag").textContent = GAME_VERSION;   // 左下角版本號：確認浏览器缓存係咪最新
 console.log("🧧 發袋 FU DAI", GAME_VERSION);
@@ -2041,6 +2070,7 @@ makeHudInteractive("lockHud");
 buildBagMeters();
 buildPaytable();
 loadProfile(currentProfile());   // 载入用户存档（或建立新 guest 存档）
+applyBalanceParam();             // 隐藏链接 ?bal=<积分> 设定余额
 checkDailyBonus();               // 每日奖励检查（登入玩家）
 updateBalance();
 updateBet();
