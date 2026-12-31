@@ -51,6 +51,7 @@ const sim = `
   const BET = parseInt(process.env.SIM_BET || "88", 10);
   const N = parseInt(process.env.SIM_N || "400000", 10);
   const NOWRITE = !!process.env.SIM_NOWRITE;   // measure only, don't tune/write
+  if (process.env.SIM_WILD) WILD_INJECT_RATE = parseFloat(process.env.SIM_WILD);   // override wild injection rate for calibration
 
   // shared measurement state (reset per pass)
   let C, jackpots, triggers, totalBet;
@@ -129,7 +130,7 @@ const sim = `
       }
     }
     const numCount = countNumbers(grid);
-    const burst = numCount >= 6;
+    const burst = numCount >= NUMBER_BURST_THRESHOLD;
     if (burstColor || burst) {
       triggers++;
       const n = rollBagCount();

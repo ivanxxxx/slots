@@ -105,10 +105,10 @@ const tests = `
   ];
   ok(countNumbers(numGrid) === 5, "countNumbers counts 5 number symbols");
 
-  // 6. generateGrid returns valid 5x3 grid of known symbols
+  // 6. generateGrid returns valid REELSxROWS grid of known symbols
   S.spinsSinceBag = 0; S.spinsSinceBurst = 0;
   const g = generateGrid(88, null);
-  ok(Array.isArray(g) && g.length === 5 && g.every(col => Array.isArray(col) && col.length === 3), "generateGrid returns 5x3 grid");
+  ok(Array.isArray(g) && g.length === REELS && g.every(col => Array.isArray(col) && col.length === ROWS), "generateGrid returns REELSxROWS grid");
   ok(g.flat().every(s => SYMBOLS[s]), "all generated symbols are valid symbol ids");
 
   // 7. pickWeighted returns valid symbols
@@ -248,7 +248,7 @@ const tests = `
     for (const s of full.flat()) payout += SYMBOLS[s].value * BONUS_SCALE;
     const base = payout;
     if (lockedCount >= REELS*ROWS) payout *= 2;
-    ok(lockedCount === 15 && Math.abs(payout - base*2) < 1e-9, "purple: full screen of numbers pays 2x");
+    ok(lockedCount === REELS*ROWS && Math.abs(payout - base*2) < 1e-9, "purple: full screen of numbers pays 2x");
   }
 
   // 20. jackpot accumulation grows each paid spin
