@@ -4,6 +4,13 @@
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
 
+## v7.7 changes — 红袋字母动画＋随机交错＋紫袋数字保留 (per user feedback, 2026-12-31)
+
+- **红袋字母动画**：字母符号加咗脉动光暈（随时间呼吸，相位偏移令唔同格错开）＋收集时喺字母格位置灑火花。
+- **字母随机交错**：字母数量由固定 1 个/转改为随机（28% 无、54% 一个、13% 两个、5% 三个），实现“一下多字母一下无字母”嘅交错。**中獎率維持不變**：因为变異会令拼词更容易完成（threshold 效应），平均数量 calibrated 到 ~0.95（而非 1.0），sim 验证红袋 jackpot RTP 维持 ~26%（同 v7.6 一致）。
+- **紫袋数字保留**：集齐 6 个数字爆发入紫袋游戏时，爆发棋盤嘅数字会保留做锁定（`S.pendingPurpleLocks` → `startPurpleGame` 初始化 `lockedGrid`），唔再清走。普通紫袋引爆（非数字爆发）仍然由空棋盤开始。
+- **RTP 重新校準**：`PAYTABLE_K = 0.018646`，核心 RTP **90.01%**。总 RTP ~143%。
+
 ## v7.6 changes — 福袋充能保存＋第一列移除百搭 (per user feedback, 2026-12-31)
 
 - **福袋充能保存**：用户发现刷新后福袋充能会重置。根因：save 系统（`saveGame`/`loadProfile`/`defaultSave`）冇储存 `bagCharge`。修复：三个函数都加入 `bagCharge`；充能变动时（collectBags 循环＋triggerBagBursts）主动 `markDirty()`；载入旧存档（无 bagCharge 字段）时安全回落 0。

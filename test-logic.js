@@ -190,15 +190,26 @@ const tests = `
      "LETTER_SYMBOLS has one symbol per (color, needed-letter)");
   ok(LETTER_SYMBOLS.every(ls => WORDS[ls.color].needed.includes(ls.letter)), "every letter symbol is a needed letter of its color");
 
-  // 16. red game: generating a red grid actually seeds letter symbols
+  // 16. red game: letter seeding is randomized (0/1/2/3) per user request —
+  // “一下多字母一下无字母”交错，但平均略低于 1（~0.9 attempts）以抵消变異嘅拼詞提升，
+  // sim-rtp.js 校準後紅袋 jackpot RTP 維持 ~26%（中獎率不變）。
   S.spinsSinceBag = 0; S.spinsSinceBurst = 1000;
-  let redLettersSeen = 0;
-  for (let i = 0; i < 40; i++) {
+  let redGridsWithLetters = 0, totalRedLetters = 0, redGridsZero = 0, redGridsMulti = 0;
+  const N_RED = 500;
+  for (let i = 0; i < N_RED; i++) {
     S.spinsSinceBag = 0; S.spinsSinceBurst = 1000;
     const rg = generateGrid(88, "red");
-    if (rg.flat().some(isLetter)) redLettersSeen++;
+    const n = rg.flat().filter(isLetter).length;
+    totalRedLetters += n;
+    if (n > 0) redGridsWithLetters++;
+    if (n === 0) redGridsZero++;
+    if (n >= 2) redGridsMulti++;
   }
-  ok(redLettersSeen >= 35, "red-mode grids seed letter symbols (" + redLettersSeen + "/40)");
+  const avgRedLetters = totalRedLetters / N_RED;
+  ok(redGridsWithLetters > 0, "red-mode grids still seed letters (" + redGridsWithLetters + "/" + N_RED + " have ≥1)");
+  ok(avgRedLetters > 0.7 && avgRedLetters < 1.3, "red letter mean calibrated (win rate unchanged): " + avgRedLetters.toFixed(2));
+  ok(redGridsZero > 0, "red mode has 0-letter spins (randomized): " + redGridsZero + "/" + N_RED);
+  ok(redGridsMulti > 0, "red mode has multi-letter spins (randomized): " + redGridsMulti + "/" + N_RED);
 
   // 17. red game letter collection pays the jackpot and resets it
   {

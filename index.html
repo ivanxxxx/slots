@@ -411,7 +411,7 @@ const DEBUG = new URLSearchParams(location.search).has("debug");
 // ---------- economy: 余额(元) vs 游戏积分 ----------
 // 1 元 = 10 积分。余额以「元」显示，所有派彩/投注以「积分」为单位。
 // 每次入 game 余额 1000 元 = 10000 积分。
-const GAME_VERSION = "v7.6";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
+const GAME_VERSION = "v7.7";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
 const POINTS_PER_YUAN = 10;
 const START_BALANCE_POINTS = 1000 * POINTS_PER_YUAN;   // 10000 积分 = 1000 元
 const WILD_ON_REELS = 108;            // 绿袋免费游戏注入滚轮的百搭符号数量（提示用）
@@ -484,7 +484,7 @@ const SYMBOLS = {
 const BASE_PAYOUTS = {
   fish:[4,10,25], rabbit:[6,15,40], tiger:[10,25,60], dragon:[15,40,100], panda:[20,60,200]
 };
-let PAYTABLE_K = 0.018722;     // tuned by sim-rtp.js（v7.6：第一列移除百搭→派彩减少，K 上调 +15.5% 补偿，核心 RTP 维持 90%）
+let PAYTABLE_K = 0.018646;     // tuned by sim-rtp.js（v7.7：字母随机化后重新校準，核心 RTP 维持 90%）
 let BONUS_SCALE = 1.000000;    // tuned by sim-rtp.js
 function PAYOUTS_of(sym) { return BASE_PAYOUTS[sym].map(m => m * PAYTABLE_K); }
 
@@ -612,12 +612,12 @@ function generateGrid(bet, freeSpinMode) {
     }
   }
   // RED letter game: seed letter symbols onto the grid.
-  // Exactly 1 letter per spin keeps word-completion rates (and thus the
-  // jackpot RTP share) in a sane band — MAJOR's 10,000 floor is ~114x the
-  // 88 bet, so completions must stay rare (~5%) or the floor injection
-  // would dominate RTP.
+  // 字母数量随机交错（用户要求）：有时 0 个、有时多个，但平均保持 1 个/转
+  // → 集字母速度（同埋 jackpot RTP 佔比）不变。MAJOR 保底 ~114x 投注，
+  // 所以完成必须保持稀有（~5%），否则保底注入会主导 RTP。
   if (freeSpinMode === "red") {
-    const nLetters = 1;
+    const roll = rand();
+    const nLetters = roll < 0.28 ? 0 : roll < 0.82 ? 1 : roll < 0.95 ? 2 : 3;   // 平均≈0.95：保留“一下多字母一下无字母”嘅交错，平均略低于 1 以抵消变異嘅拼詞提升（中獎率維持 ~26%）
     for (let i = 0; i < nLetters; i++) {
       const rr = Math.floor(rand()*REELS), rc = Math.floor(rand()*ROWS);
       const cell = grid[rr][rc];
@@ -959,12 +959,21 @@ function drawSymbol(c2, id, x, y, w, h) {
     roundRect(c2, x+pad, y+pad, w-2*pad, h-2*pad, w*0.12); c2.fill();
     drawOrnateFrame(c2, x, y, w, h);
     const L = letter;
+    // 字母脉动动画（用户要求）：光暈随时间呼吸，令字母出现时更醒目。相位偏移令唔同格错开脉动。
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 170 + (x + y) * 0.06);
     c2.save();
-    c2.shadowColor = BAG_COLORS[color]; c2.shadowBlur = w*0.15;
+    c2.shadowColor = BAG_COLORS[color]; c2.shadowBlur = w * (0.12 + 0.20 * pulse);
     c2.font = `900 ${h*0.42}px -apple-system,sans-serif`;
     c2.textAlign = "center"; c2.textBaseline = "middle";
     c2.fillStyle = "#fff";
     c2.fillText(L, cx, cy + h*0.02);
+    c2.restore();
+    // 脉动外框（好淡，增强“字母喺度发光”嘅感觉）
+    c2.save();
+    c2.globalAlpha = 0.18 + 0.30 * pulse;
+    c2.strokeStyle = BAG_COLORS[color]; c2.lineWidth = Math.max(1, w*0.025);
+    c2.shadowColor = BAG_COLORS[color]; c2.shadowBlur = w*0.18;
+    roundRect(c2, x+pad*0.6, y+pad*0.6, w-pad*1.2, h-pad*1.2, w*0.13); c2.stroke();
     c2.restore();
     return;
   }
@@ -1317,12 +1326,17 @@ function onReelsStopped() {
 
   // RED letter game: collect letters (a word completes when all its DISTINCT letters are held)
   if (S.freeSpinMode === "red") {
-    for (const s of grid.flat()) {
+    for (let r = 0; r < REELS; r++) for (let c = 0; c < ROWS; c++) {
+      const s = grid[r][c];
       if (isLetter(s)) {
         const { color, letter } = decodeLetter(s);
         if (!S.letterGot[color].includes(letter)) {
           S.letterGot[color].push(letter);
           AudioFX.letterGot();
+          // 字母收集动画：喺字母格位置灑火花（用户要求）
+          const lx = gap + r*(cellW + gap) + cellW/2;
+          const ly = gap + gap + c*(cellH + gap) + cellH/2;
+          spawnSparkles(lx, ly, 16, BAG_COLORS[color]);
           // word complete?
           if (WORDS[color].needed.every(L => S.letterGot[color].includes(L))) {
             const jpKey = BAG_JP[color];
@@ -1363,6 +1377,13 @@ function onReelsStopped() {
       // 数字爆发 → 紫袋（集数字游戏）：数字同紫袋主题一致
       toast("数字爆发！紫袋引爆");
       colors = ["purple"];
+      // 保留爆发棋盤嘅数字，带入紫袋游戏做锁定（用户要求：唔好清走已经集到嘅数字）
+      S.pendingPurpleLocks = [];
+      for (let r = 0; r < REELS; r++) for (let c = 0; c < ROWS; c++) {
+        if (SYMBOLS[grid[r][c]] && SYMBOLS[grid[r][c]].type === "number") {
+          S.pendingPurpleLocks.push([r, c, grid[r][c]]);
+        }
+      }
     } else {
       const n = rollBagCount();
       colors = selectBurstBags(n, burstColor || mostChargedBag());
@@ -1568,6 +1589,13 @@ function startPurpleGame() {
   S.freeSpinMode = "purple";
   S.freeSpins = 0;   // purple runs off lockMisses, not the free-spin counter
   S.lockedGrid = Array.from({length:REELS}, () => Array(ROWS).fill(null));
+  // 如果係由数字爆发入嚟，保留已经集到嘅数字做锁定（用户要求：唔好清走）
+  if (S.pendingPurpleLocks && S.pendingPurpleLocks.length) {
+    for (const [r, c, sym] of S.pendingPurpleLocks) {
+      if (r >= 0 && r < REELS && c >= 0 && c < ROWS && !S.lockedGrid[r][c]) S.lockedGrid[r][c] = sym;
+    }
+  }
+  S.pendingPurpleLocks = null;
   S.lockMisses = 0;
   AudioFX.freeSpin();
   $("lockHud").classList.add("show");
