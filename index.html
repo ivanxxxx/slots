@@ -192,6 +192,18 @@
   #lockHud .lk-info { font-size:13px; color:#e9d5ff; font-weight:700; }
   #lockHud .lk-info b { color:#fde68a; }
 
+  /* ---- 免费游戏 HUD：可拖动＋可收起（letterHud / lockHud 共用）---- */
+  .hud-head { display:flex; align-items:center; gap:8px; width:100%; cursor:grab;
+    user-select:none; -webkit-user-select:none; touch-action:none; }
+  .hud-head:active { cursor:grabbing; }
+  .hud-grip { font-size:13px; color:rgba(253,230,138,.55); letter-spacing:1px; }
+  .hud-title { font-size:11px; font-weight:800; letter-spacing:1px; color:#fde68a; flex:1; white-space:nowrap; }
+  .hud-collapse { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.25); color:#fde68a;
+    border-radius:6px; min-width:24px; height:24px; font-size:11px; cursor:pointer; line-height:1;
+    display:flex; align-items:center; justify-content:center; padding:0 5px; }
+  #letterHud.collapsed .hud-body, #lockHud.collapsed .hud-body { display:none; }
+  #letterHud.collapsed, #lockHud.collapsed { padding:6px 10px; }
+
   #fsBanner { position:fixed; top:14%; left:50%; transform:translateX(-50%); z-index:15;
     background:linear-gradient(135deg,rgba(34,197,94,.92),rgba(16,185,129,.92)); color:#052e16;
     padding:10px 26px; border-radius:14px; font-weight:900; font-size:16px; letter-spacing:1px;
@@ -315,8 +327,14 @@
   <div id="toast"></div>
   <div id="verTag"></div>
 
-  <div id="letterHud"></div>
-  <div id="lockHud"></div>
+  <div id="letterHud">
+    <div class="hud-head"><span class="hud-grip">⠿</span><span class="hud-title">🔤 字母收集</span><button class="hud-collapse" type="button">▾</button></div>
+    <div class="hud-body" id="letterHudBody"></div>
+  </div>
+  <div id="lockHud">
+    <div class="hud-head"><span class="hud-grip">⠿</span><span class="hud-title">🟣 锁格集数字</span><button class="hud-collapse" type="button">▾</button></div>
+    <div class="hud-body" id="lockHudBody"></div>
+  </div>
 
   <div class="overlay" id="payOverlay">
     <div class="ovTitle">赔率表</div>
@@ -350,7 +368,7 @@ const DEBUG = new URLSearchParams(location.search).has("debug");
 // ---------- economy: 余额(元) vs 游戏积分 ----------
 // 1 元 = 10 积分。余额以「元」显示，所有派彩/投注以「积分」为单位。
 // 每次入 game 余额 1000 元 = 10000 积分。
-const GAME_VERSION = "v6.7";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
+const GAME_VERSION = "v6.8";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
 const POINTS_PER_YUAN = 10;
 const START_BALANCE_POINTS = 1000 * POINTS_PER_YUAN;   // 10000 积分 = 1000 元
 const WILD_ON_REELS = 108;            // 绿袋免费游戏注入滚轮的百搭符号数量（提示用）
@@ -1504,7 +1522,6 @@ function showCountUpTotal(total) {
 
 // ---------- HUDs ----------
 function updateLetterHud() {
-  const hud = $("letterHud");
   let html = "";
   for (const color of ["green","purple","red"]) {
     const w = WORDS[color];
@@ -1517,14 +1534,53 @@ function updateLetterHud() {
     });
     html += `</div>`;
   }
-  hud.innerHTML = html;
+  $("letterHudBody").innerHTML = html;   // 只重建 body，头部（拖动把手＋收起掣）保留
 }
 function updateLockHud() {
-  const hud = $("lockHud");
   const locked = S.lockedGrid ? S.lockedGrid.flat().filter(Boolean).length : 0;
-  hud.innerHTML = `<div class="lk-title">🟣 锁格集数字</div>
-    <div class="lk-info">已锁定 <b>${locked}</b>/${REELS*ROWS} 格 · 连续落空 <b>${S.lockMisses}</b>/3</div>
-    <div class="lk-info">全屏锁定 = <b>2× 派彩</b></div>`;
+  $("lockHudBody").innerHTML = `<div class="lk-info">已锁定 <b>${locked}</b>/${REELS*ROWS} 格 · 连续落空 <b>${S.lockMisses}</b>/3</div>
+    <div class="lk-info">全屏锁定 = <b>2× 派彩</b></div>`;   // 标题已移到头部
+}
+
+// 免费游戏 HUD（letterHud / lockHud）：拖头部任意拖动＋掣收起。位置／收起状态会保留。
+function makeHudInteractive(hudId) {
+  const hud = $(hudId);
+  const head = hud.querySelector(".hud-head");
+  const collapseBtn = hud.querySelector(".hud-collapse");
+  let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+  head.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".hud-collapse")) return;   // 掣收起掣 ≠ 拖动
+    dragging = true;
+    try { head.setPointerCapture(e.pointerId); } catch (_) {}
+    const rect = hud.getBoundingClientRect();
+    origLeft = rect.left; origTop = rect.top;
+    startX = e.clientX; startY = e.clientY;
+    e.preventDefault();
+  });
+  head.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const r = hud.getBoundingClientRect();
+    let nx = origLeft + (e.clientX - startX);
+    let ny = origTop + (e.clientY - startY);
+    nx = Math.max(4, Math.min(nx, window.innerWidth - r.width - 4));    // 保留喸画面入面
+    ny = Math.max(4, Math.min(ny, window.innerHeight - r.height - 4));
+    hud.style.left = nx + "px";
+    hud.style.top = ny + "px";
+    hud.style.bottom = "auto";
+    hud.style.transform = "none";
+  });
+  const endDrag = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    try { head.releasePointerCapture(e.pointerId); } catch (_) {}
+  };
+  head.addEventListener("pointerup", endDrag);
+  head.addEventListener("pointercancel", endDrag);
+  collapseBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const collapsed = hud.classList.toggle("collapsed");
+    collapseBtn.textContent = collapsed ? "▸" : "▾";
+  });
 }
 
 // ---------- UI ----------
@@ -1776,6 +1832,8 @@ if (DEBUG) {
 $("verTag").textContent = GAME_VERSION;   // 左下角版本號：確認浏览器缓存係咪最新
 console.log("🧧 發袋 FU DAI", GAME_VERSION);
 ["green","purple","red"].forEach(getBagImg);   // preload bag images for canvas rendering
+makeHudInteractive("letterHud");   // 免费游戏 HUD 可拖动＋可收起
+makeHudInteractive("lockHud");
 buildBagMeters();
 buildPaytable();
 updateBalance();
