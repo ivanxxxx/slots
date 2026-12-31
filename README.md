@@ -4,6 +4,13 @@
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
 
+## v7.5 changes — 移除福袋标签＋大奖金派彩动画 (per user feedback, 2026-12-31)
+
+- **移除福袋标签**：三个福袋下方的「MINI / MINOR / MAJOR」文字标签已移除（用户要求）。福袋本体同充能效果不变。
+- **大奖金派彩动画**：单次旋转派奖超过 **800 积分**（`BIG_WIN_THRESHOLD`），就出全屏「由 0 数起」嘅派彩动画（取代原本静态嘅 BIG/MEGA WIN 显示）。标签睇倍数：ratio ≥100 → MEGA WIN，否则 BIG WIN。≤800 积分嘅细奖维持细 winBanner。
+- **免费游戏总奖励**：免费游戏结束时嘅总结算 count-up 标签注明「🎁 免費遊戲總獎勵 🎁」，同单次大奖景区别。
+- **实现**：抽出共用 `countUpBigWin(total, label, dur)` helper（`_countUpGen` 保证新动画接管、旧动画停低）；`hideWinDisplays()` 会停低进行紧嘅动画。
+
 ## v7.4 changes — RANDOM jackpot 改名 JACKPOT (per user feedback, 2026-12-31)
 
 - **用户要求：将 random 奖励改名叫 jackpot**。第四个累积奖金（保底 100,000 积分、每个付费旋转随机引爆）的显示名由「RANDOM」改为「JACKPOT」。

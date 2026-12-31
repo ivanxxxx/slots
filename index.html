@@ -103,10 +103,6 @@
     55%  { transform:scale(1.4);  filter:drop-shadow(0 0 26px rgba(253,230,138,.95)) sepia(1) saturate(3) hue-rotate(-10deg) brightness(1.35); }
     100% { transform:scale(1);    filter:drop-shadow(0 0 8px rgba(253,230,138,.7)); }
   }
-  .bagLbl { font-size:9px; font-weight:800; letter-spacing:1px; margin-top:2px; }
-  .bagSlot[data-color="green"] .bagLbl { color:#4ade80; }
-  .bagSlot[data-color="purple"] .bagLbl { color:#c084fc; }
-  .bagSlot[data-color="red"] .bagLbl { color:#f87171; }
 
   #reelWrap { position:relative; border-radius:12px; overflow:hidden;
     background:linear-gradient(180deg,#2a060c,#3a0a12);
@@ -415,7 +411,7 @@ const DEBUG = new URLSearchParams(location.search).has("debug");
 // ---------- economy: 余额(元) vs 游戏积分 ----------
 // 1 元 = 10 积分。余额以「元」显示，所有派彩/投注以「积分」为单位。
 // 每次入 game 余额 1000 元 = 10000 积分。
-const GAME_VERSION = "v7.4";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
+const GAME_VERSION = "v7.5";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
 const POINTS_PER_YUAN = 10;
 const START_BALANCE_POINTS = 1000 * POINTS_PER_YUAN;   // 10000 积分 = 1000 元
 const WILD_ON_REELS = 108;            // 绿袋免费游戏注入滚轮的百搭符号数量（提示用）
@@ -445,6 +441,8 @@ let WILD_INJECT_RATE = 0.12;
 let BASE_WILD_INJECT_RATE = 0.02;
 // 数字爆发阈值：一屏出现这么多数字图案就引爆福袋（用户要求 6 个，40%→30% of a 5x4 grid）
 const NUMBER_BURST_THRESHOLD = 6;
+// 大奖金派彩动画阈值：单次旋转派奖超过呢个积分数，就出「由 0 数起」嘅全屏派彩动画（用户要求 800 分）
+const BIG_WIN_THRESHOLD = 800;
 
 // ---------- bag images (base64 WebP data URIs — injected by assets/process_bag.py) ----------
 // 用户提供的福袋图片，改色做绿/红/紫三 variants。背景已剷走（透明）。
@@ -1505,18 +1503,42 @@ function mostChargedBag() {
   return bestV > 0 ? best : "red";
 }
 
+// 全屏派彩动画：由 0 数起（用户要求大奖金用呢个效果）。_countUpGen 确保新动画会接管、旧动画会停。
+let _countUpGen = 0;
+function countUpBigWin(total, label, dur) {
+  const gen = ++_countUpGen;
+  $("winBanner").classList.remove("show");
+  AudioFX.coinDrop(4);
+  $("bwLabel").textContent = label;
+  $("bigWin").classList.add("show");
+  const t0 = performance.now();
+  function step(now) {
+    if (gen !== _countUpGen) return;                       // 有更新嘅派彩动画接管咗
+    if (!$("bigWin").classList.contains("show")) return;   // 俾玩家撳旋转弹走就停
+    const p = Math.min(1, (now - t0) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    $("bwAmt").textContent = fmtDisplay(Math.floor(total * eased));
+    if (p < 1) requestAnimationFrame(step);
+    else {
+      $("bwAmt").textContent = fmtDisplay(total);
+      for (let i = 0; i < 6; i++) setTimeout(() => spawnCoins(canvasW*rand(), canvasH*0.4, 20), i*120);
+    }
+  }
+  requestAnimationFrame(step);
+}
+
 function showWin(amount, bet) {
   const ratio = amount / bet;
-  $("winAmt").textContent = fmtDisplay(amount);
-  $("winBanner").classList.add("show");
   AudioFX.coinDrop(Math.min(4, ratio / 10));
   spawnCoins(canvasW*0.5, canvasH*0.5, Math.min(40, 8 + Math.floor(ratio)));
-  if (ratio >= 20) {
+  if (amount > BIG_WIN_THRESHOLD) {
+    // 大奖金（>800 积分）：全屏由 0 数起嘅派彩动画（用户要求）
     S.shakeT = 0.5;
-    $("bwLabel").textContent = ratio >= 100 ? "MEGA WIN" : "BIG WIN";
-    $("bwAmt").textContent = fmtDisplay(amount);
-    $("bigWin").classList.add("show");
+    countUpBigWin(amount, ratio >= 100 ? "MEGA WIN" : "BIG WIN", 1500);
     for (let i = 0; i < 5; i++) setTimeout(() => spawnCoins(canvasW*rand(), canvasH*0.5, 18), i*150);
+  } else {
+    $("winAmt").textContent = fmtDisplay(amount);
+    $("winBanner").classList.add("show");
   }
   // 奖励显示保持到玩家撳旋转先弹走（唔再自动消失）
 }
@@ -1563,26 +1585,8 @@ function finishBonusSession() {
   if (total > 0) showCountUpTotal(total);
 }
 function showCountUpTotal(total) {
-  // count up from 0 with rousing fanfare; stays until the player clicks spin
-  $("winBanner").classList.remove("show");
-  AudioFX.coinDrop(4);
-  $("bwLabel").textContent = "🎉 TOTAL WIN 🎉";
-  $("bigWin").classList.add("show");
-  const dur = 1800;
-  const t0 = performance.now();
-  function step(now) {
-    if (!$("bigWin").classList.contains("show")) return;   // 俾玩家撳旋转弹走就停
-    const p = Math.min(1, (now - t0) / dur);
-    const eased = 1 - Math.pow(1 - p, 3);
-    $("bwAmt").textContent = fmtDisplay(Math.floor(total * eased));
-    if (p < 1) requestAnimationFrame(step);
-    else {
-      $("bwAmt").textContent = fmtDisplay(total);
-      for (let i = 0; i < 6; i++) setTimeout(() => spawnCoins(canvasW*rand(), canvasH*0.4, 20), i*120);
-      // 保持到玩家撳旋转先弹走
-    }
-  }
-  requestAnimationFrame(step);
+  // 免费游戏总结算：由 0 数起，注明係免费游戏总奖励（用户要求）；保持到玩家撳旋转先弹走
+  countUpBigWin(total, "🎁 免費遊戲總獎勵 🎁", 1800);
 }
 
 // ---------- HUDs ----------
@@ -1656,7 +1660,7 @@ function buildBagMeters() {
     const slot = document.createElement("div");
     slot.className = "bagSlot";
     slot.dataset.color = color;
-    slot.innerHTML = `<div class="bagIcon"><img src="${BAG_IMG[color]}" alt="${color} fortune bag"></div><div class="bagLbl">${BAG_JP[color].toUpperCase()}</div>`;
+    slot.innerHTML = `<div class="bagIcon"><img src="${BAG_IMG[color]}" alt="${color} fortune bag"></div>`;
     cont.appendChild(slot);
   }
 }
@@ -1768,6 +1772,7 @@ function fmtDisplay(points) {
 }
 // 弹走所有奖励显示（winBanner / bigWin）——奖励显示保持到玩家撳旋转先弹走
 function hideWinDisplays() {
+  _countUpGen++;   // 停低任何进行紧嘅派彩动画
   $("winBanner").classList.remove("show");
   $("bigWin").classList.remove("show");
 }
