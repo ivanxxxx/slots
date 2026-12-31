@@ -52,6 +52,7 @@ const sim = `
   const N = parseInt(process.env.SIM_N || "400000", 10);
   const NOWRITE = !!process.env.SIM_NOWRITE;   // measure only, don't tune/write
   if (process.env.SIM_WILD) WILD_INJECT_RATE = parseFloat(process.env.SIM_WILD);   // override wild injection rate for calibration
+  if (process.env.SIM_BIGNUM) PURPLE_BIG_NUM_CHANCE = parseFloat(process.env.SIM_BIGNUM);   // override purple big-number injection chance for calibration
 
   // shared measurement state (reset per pass)
   let C, jackpots, triggers, totalBet;

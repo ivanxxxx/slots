@@ -4,6 +4,11 @@
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
 
+## v6.4 changes (per user feedback, 2026-12-31)
+
+- **紫袋大數字**：紫色鎖格遊戲現在有機會擲出大數字 **188 / 288 / 388 / 688 / 888 / 1888 / 5888 / 6888 / 8888 积分**（每個紫袋重转 3% 機會，細數字較常見、8888 最稀有）。鎖咗就按面值派彩（同其他數字一樣，所見即所得）。大數字只喺紫袋遊戲出現，唔影響基礎遊戲。
+- **RTP 取衡**：大數字令紫袋 RTP 由 ~15% 升到 ~26%。因為四個 Jackpot 不計入 98% 核心目標，要保持核心 98%，`PAYTABLE_K` 由 0.017544 下調到 **0.015034（−14.3%）**——即係基礎派彩線／綠袋免費遊戲／紅袋線勝嘅派彩全部縮細約 14%。呢個係「加入大數字」嘅直接代價：紫袋多收嘅，由其他派彩畀返出來。
+
 ## v6 changes (per user feedback, 2026-12-31)
 
 - **Jackpot 保底提高＋新增隨機 Jackpot**：MINI **1,500** / MINOR **3,000** / MAJOR **20,000** 积分起，另加一個 **隨機 Jackpot（RANDOM）保底 100,000 积分（＝10,000 元）**——每個付費旋轉都有機會隨機引爆（約 1/360,000），派而家累積額後重置保底。四個 Jackpot 全部可累積。
@@ -54,9 +59,9 @@ All amounts are in **积分** (1 元 = 10 积分).
 
 `sim-rtp.js` evals the game's actual script, runs 1.5M spins (including all bonus games, jackpot accumulation, letter collection, lock-and-respin and the green wild injection), and solves for `PAYTABLE_K`. **`BONUS_SCALE` is pinned to 1.0** so the purple payout equals the locked numbers' face-value sum (数字即派彩). The green wild-injection rate (`WILD_INJECT_RATE = 0.12`) was tuned so the green game stays exciting without dominating the RTP.
 
-**v6: the four jackpots (MINI/MINOR/MAJOR/RANDOM) are excluded from the 98% target** (user decision — 纯随机开心派奖). The tuner solves `base + green + red-line + purple = 98%` (core RTP). Current verified core RTP at bet 88: **97.70%** (`PAYTABLE_K = 0.017544`). The random jackpot (100,000 积分 floor) contributes an analytical ~0.7% on top (trigger chance 1/360,000 × floor + accumulation rate); with the red letter jackpots (~24%) the all-in RTP is ≈122% — the jackpots are deliberate bonus fun on top of the tuned core.
+**v6: the four jackpots (MINI/MINOR/MAJOR/RANDOM) are excluded from the 98% target** (user decision — 纯随机开心派奖). The tuner solves `base + green + red-line + purple = 98%` (core RTP). Current verified core RTP at bet 88: **97.56%** (`PAYTABLE_K = 0.015034`, v6.4). The random jackpot (100,000 积分 floor) contributes an analytical ~0.7% on top (trigger chance 1/360,000 × floor + accumulation rate); with the red letter jackpots (~25%) the all-in RTP is ≈123% — the jackpots are deliberate bonus fun on top of the tuned core.
 
-Component breakdown at bet 88 (approx): base payline ~30%, **green ~32%**, red line-wins ~7%, purple ~15%; red jackpots ~24% + random jackpot ~3.6% (excluded from core). Bonuses trigger ~1 per 17 spins.
+Component breakdown at bet 88 (approx, v6.4): base payline ~31%, **green ~33%**, red line-wins ~7%, **purple ~26%** (incl. the v6.4 big numbers 188–8888); red jackpots ~25% + random jackpot ~0.7% (excluded from core). Bonuses trigger ~1 per 17 spins.
 
 **Note on bet size:** the jackpot floors (1,500/3,000/20,000/100,000) and the purple face-value payouts are fixed 积分 amounts that do **not** scale with the bet. So the effective RTP is higher at low bets and ≈98% core at bet 88. This is inherent to fixed-floor jackpots + face-value purple payouts; raise the bet for the tuned 98% figure.
 
