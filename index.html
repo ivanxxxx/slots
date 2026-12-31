@@ -415,7 +415,7 @@ const DEBUG = new URLSearchParams(location.search).has("debug");
 // ---------- economy: 余额(元) vs 游戏积分 ----------
 // 1 元 = 10 积分。余额以「元」显示，所有派彩/投注以「积分」为单位。
 // 每次入 game 余额 1000 元 = 10000 积分。
-const GAME_VERSION = "v7.0";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
+const GAME_VERSION = "v7.1";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
 const POINTS_PER_YUAN = 10;
 const START_BALANCE_POINTS = 1000 * POINTS_PER_YUAN;   // 10000 积分 = 1000 元
 const WILD_ON_REELS = 108;            // 绿袋免费游戏注入滚轮的百搭符号数量（提示用）
@@ -484,7 +484,7 @@ const SYMBOLS = {
 const BASE_PAYOUTS = {
   fish:[4,10,25], rabbit:[6,15,40], tiger:[10,25,60], dragon:[15,40,100], panda:[20,60,200]
 };
-let PAYTABLE_K = 0.019522;     // tuned by sim-rtp.js
+let PAYTABLE_K = 0.017960;     // tuned by sim-rtp.js（v7.1：用户要求调低普通派彩 → -8%，由 0.019522）
 let BONUS_SCALE = 1.000000;    // tuned by sim-rtp.js
 function PAYOUTS_of(sym) { return BASE_PAYOUTS[sym].map(m => m * PAYTABLE_K); }
 
@@ -494,7 +494,8 @@ const BAG_COLORS = { green:"#22c55e", purple:"#a855f7", red:"#ef4444" };
 const BAG_JP = { green:"mini", purple:"minor", red:"major" };   // bag color -> jackpot key
 const JACKPOT_MIN = { mini:1500, minor:3000, major:20000, random:100000 };   // random = 10,000 元 = 100,000 积分
 // fraction of each bet contributed to each jackpot per spin (controls jackpot RTP share)
-const JP_RATE = { mini:0.004, minor:0.006, major:0.010, random:0.004 };
+// v7.1：用户要求加快累积奖金速度 → JP_RATE +30%（同时 PAYTABLE_K -8% 调低普通派彩）
+const JP_RATE = { mini:0.0052, minor:0.0078, major:0.013, random:0.0052 };
 // 随机 jackpot：每个付费旋转以此概率随机引爆（中咗就派而家累积额＋重置保底）
 const RANDOM_JP_CHANCE = 1 / 360000;
 

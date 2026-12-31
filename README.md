@@ -4,6 +4,13 @@
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
 
+## v7.1 changes — RTP 重新平衡 (per user feedback, 2026-12-31)
+
+- **调低普通游戏派彩**：`PAYTABLE_K` 由 0.019522 下调到 **0.017960（−8%）**——基础线／绿袋／红袋嘅每次派彩少 8%。（最低 1 积分保底不变，所以细奖唔受影响。）
+- **加快累积奖金速度**：`JP_RATE` 上调 **30%**（mini 0.004→0.0052、minor 0.006→0.0078、major 0.010→0.013、random 0.004→0.0052）——四个累积奖金每个付费旋转累积快 30%。
+- **影响**：核心 RTP（base+green+red-line+purple）由 97.74% 降到 **90.08%**；总 RTP 由 ~147% 降到 **~141%**。注意：因为 jackpot 有保底（floor 主导），加快累积速度令奖金数字升快咗（更刺激），但对 jackpot RTP 嘅提升有限（红袋 jackpot ~25%、随机 jackpot 0.72%→0.84%）。
+- **sim-rtp.js**：核心目标由 0.98 改为 `CORE_TARGET = 0.90`（同人手设定嘅 K 一致，避免 solve 步骤覆盖）。
+
 ## v7.0 changes — 用户系统 (per user feedback, 2026-12-31)
 
 - **可选登入**：topbar 新增 👤 按钮。玩家可以输入用户名登入（可选，不登入都玩到）。

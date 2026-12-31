@@ -214,13 +214,15 @@ const sim = `
   console.log("  bonus frequency:   1 per", (1/u.triggersPerSpin).toFixed(1), "spins");
   console.log("  A (K-dep) =", u.A.toFixed(4), " B (BS-dep) =", u.B.toFixed(4), " J (fixed) =", u.J.toFixed(4));
 
-  // --- solve: A*K + B*BS = 0.98 (jackpots excluded from the 98% target) ---
-  // 用户决定：四个 jackpot（mini/minor/major/random）唔计入 98% 回报率目标，
-  // 佢哋係纯随机开心派奖。所以 K 只调 base+green+red-line+purple 到 98%。
+  // --- solve: A*K + B*BS = CORE_TARGET (jackpots excluded from the core target) ---
+  // 用户决定：四个 jackpot（mini/minor/major/random）唔计入核心回报率目标，
+  // 佢哋係纯随机开心派奖。所以 K 只调 base+green+red-line+purple 到 CORE_TARGET。
+  // v7.1：用户要求调低普通派彩 → 核心目标由 0.98 下调到 0.90（PAYTABLE_K 人手设 0.017960）。
   // BONUS_SCALE 固定 1.0（紫色派彩＝锁定数字面值之和，所见即所得）。
+  const CORE_TARGET = 0.90;
   const BS = 1.0;
   const purpleShare = u.B * BS;
-  const K = (0.98 - purpleShare) / u.A;
+  const K = (CORE_TARGET - purpleShare) / u.A;
   console.log("=== solution (jackpots excluded; BONUS_SCALE pinned to 1.0 = face-value payout) ===");
   console.log("  PAYTABLE_K =", K.toFixed(6), " BONUS_SCALE =", BS.toFixed(6));
   if (K <= 0) { console.log("  WARNING: non-positive K — purple too generous?"); }
@@ -245,7 +247,7 @@ const sim = `
   console.log("  TOTAL RTP:     ", (v.total*100).toFixed(2)+"%");
   // 验证目标：base+green+red-line+purple = 98%（jackpot 唔计入）
   const core = v.baseRTP + v.greenRTP + v.redLineRTP + v.purpleRTP;
-  const ok = Math.abs(core - 0.98) < 0.01;
+  const ok = Math.abs(core - CORE_TARGET) < 0.01;
   console.log("  CORE RTP (excl. jackpots):", (core*100).toFixed(2)+"%");
   console.log(ok ? "\\n✓ Core RTP within 1% of 98%" : "\\n✗ Core RTP off — re-run or adjust");
   global.__RTP_RESULT = { K, BS, verifiedRTP: core, ok };
