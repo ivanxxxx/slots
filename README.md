@@ -4,6 +4,13 @@
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
 
+## v7.9 changes — BIG/MEGA WIN threshold 跟翻倍乘数线性缩放 (per user feedback, 2026-12-31)
+
+- 用户要求：BIG WIN 同 MEGA WIN 嘅出现都根据倍数线性改变。
+- **BIG WIN count-up threshold 缩放**：原本固定 800 积分，而家改为 `800 × 翻倍乘数`（×1/×2/×4/×8 → 800/1600/3200/6400）。派彩超过 threshold 先出「由 0 数起」全屏动画，否则出细 winBanner。
+- **MEGA WIN 标签**：用 `ratio >= 100`（amount/bet），bet 已含翻倍乘数，所以本身就线性跟随，无需改动。
+- **纯视觉改动**：只影响派彩动画触发，不影响实际派彩，所以 RTP 不变（无需重校準）。
+
 ## v7.8 changes — 翻倍投注影响红袋/紫袋奖励＋jackpot 累积重构 (per user feedback, 2026-12-31)
 
 用户反馈：翻倍投注玩红袋同紫袋冇翻倍效果，好难赢回本。加上两个条件：mini/minor/major 唔要累积、RANDOM jackpot 保持累积。
