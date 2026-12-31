@@ -53,12 +53,13 @@ const sim = `
   const NOWRITE = !!process.env.SIM_NOWRITE;   // measure only, don't tune/write
   if (process.env.SIM_WILD) WILD_INJECT_RATE = parseFloat(process.env.SIM_WILD);   // override wild injection rate for calibration
   if (process.env.SIM_BIGNUM) PURPLE_BIG_NUM_CHANCE = parseFloat(process.env.SIM_BIGNUM);   // override purple big-number injection chance for calibration
+  if (process.env.SIM_RANDOMNUM) PURPLE_RANDOM_NUM_CHANCE = parseFloat(process.env.SIM_RANDOMNUM);   // override purple random-reward (888+) injection chance for calibration
 
   // shared measurement state (reset per pass)
   let C, jackpots, triggers, totalBet;
 
   function resetCounters() {
-    C = { base:0, green:0, redLine:0, jackpot:0, purple:0, randomJp:0 };
+    C = { base:0, green:0, redLine:0, jackpot:0, purple:0, randomJp:0, randomReward:0 };
     jackpots = { mini:JACKPOT_MIN.mini, minor:JACKPOT_MIN.minor, major:JACKPOT_MIN.major, random:JACKPOT_MIN.random };
     triggers = 0; totalBet = 0;
     S.spinsSinceBag = 0; S.spinsSinceBurst = 0;
@@ -111,12 +112,18 @@ const sim = `
         const lockedCount = lockedGrid.flat().filter(Boolean).length;
         if (misses >= 3 || lockedCount >= REELS*ROWS) break;
       }
-      let payout = 0;
+      let payout = 0, randomReward = 0;
       const locked = lockedGrid.flat().filter(Boolean);
-      // 数字即派彩：locked number cells pay their face value
-      for (const s of locked) payout += SYMBOLS[s].value * BONUS_SCALE;
-      if (locked.length >= REELS*ROWS) payout *= 2;   // full screen = 2x
+      // 数字即派彩：locked number cells pay their face value。
+      // v6.5：888+ 屬随机奖励（randomReward，唔计入 98% 核心）；888 以下计入核心 purple。
+      for (const s of locked) {
+        const v = SYMBOLS[s].value * BONUS_SCALE;
+        if (SYMBOLS[s].value >= PURPLE_RANDOM_NUM_MIN) randomReward += v;
+        else payout += v;
+      }
+      if (locked.length >= REELS*ROWS) { payout *= 2; randomReward *= 2; }   // full screen = 2x
       C.purple += payout;
+      C.randomReward += randomReward;
     }
   }
 
@@ -159,17 +166,19 @@ const sim = `
     }
     const baseRTP = C.base/totalBet, greenRTP = C.green/totalBet;
     const redLineRTP = C.redLine/totalBet, jackpotRTP = C.jackpot/totalBet, purpleRTP = C.purple/totalBet;
+    // v6.5：紫袋 888+ 随机奖励（唔计入 98% 核心，同 Jackpot 一样）
+    const randomRewardRTP = C.randomReward/totalBet;
     // 随机 jackpot 触发率极低（1/360000），模拟转数唔够佢嘅触发次数（实测太 noisy），
     // 所以用解析值：每转贡献 = 触发率 × 保底/BET ＋ 累积率（JP_RATE.random）。
     // （C.randomJp 仍然喺度追踪，可以同解析值对照。）
     const randomJpRTP = RANDOM_JP_CHANCE * JACKPOT_MIN.random / BET + JP_RATE.random;
     return {
-      baseRTP, greenRTP, redLineRTP, jackpotRTP, purpleRTP, randomJpRTP,
+      baseRTP, greenRTP, redLineRTP, jackpotRTP, purpleRTP, randomJpRTP, randomRewardRTP,
       randomJpEmpirical: C.randomJp/totalBet,
       A: baseRTP + greenRTP + redLineRTP,          // PAYTABLE_K-dependent
-      B: purpleRTP,                                 // BONUS_SCALE-dependent
+      B: purpleRTP,                                 // BONUS_SCALE-dependent（已排除 888+ 随机奖励）
       J: jackpotRTP + randomJpRTP,                  // fixed (letter jackpots + random jackpot)
-      total: baseRTP + greenRTP + redLineRTP + jackpotRTP + purpleRTP + randomJpRTP,
+      total: baseRTP + greenRTP + redLineRTP + jackpotRTP + purpleRTP + randomJpRTP + randomRewardRTP,
       triggersPerSpin: triggers / N
     };
   }
@@ -184,6 +193,7 @@ const sim = `
     console.log("  red-jackpot:   ", (m.jackpotRTP*100).toFixed(2)+"%");
     console.log("  random-jackpot:", (m.randomJpRTP*100).toFixed(2)+"%");
     console.log("  purple:        ", (m.purpleRTP*100).toFixed(2)+"%");
+    console.log("  purple-random-reward(888+, excl):", (m.randomRewardRTP*100).toFixed(2)+"%");
     console.log("  TOTAL RTP:     ", (m.total*100).toFixed(2)+"%");
     global.__RTP_RESULT = { K: PAYTABLE_K, BS: BONUS_SCALE, verifiedRTP: m.total, ok: true };
     return;
@@ -200,6 +210,7 @@ const sim = `
   console.log("  red jackpots:      ", (u.jackpotRTP*100).toFixed(2)+"%");
   console.log("  random jackpot:    ", (u.randomJpRTP*100).toFixed(2)+"%");
   console.log("  purple lock-respin:", (u.purpleRTP*100).toFixed(2)+"%");
+  console.log("  purple random-reward(888+, excl):", (u.randomRewardRTP*100).toFixed(2)+"%");
   console.log("  bonus frequency:   1 per", (1/u.triggersPerSpin).toFixed(1), "spins");
   console.log("  A (K-dep) =", u.A.toFixed(4), " B (BS-dep) =", u.B.toFixed(4), " J (fixed) =", u.J.toFixed(4));
 
@@ -230,6 +241,7 @@ const sim = `
   console.log("  red-jackpot:   ", (v.jackpotRTP*100).toFixed(2)+"%");
   console.log("  random-jackpot:", (v.randomJpRTP*100).toFixed(2)+"%");
   console.log("  purple:        ", (v.purpleRTP*100).toFixed(2)+"%");
+  console.log("  purple-random-reward(888+, excl):", (v.randomRewardRTP*100).toFixed(2)+"%");
   console.log("  TOTAL RTP:     ", (v.total*100).toFixed(2)+"%");
   // 验证目标：base+green+red-line+purple = 98%（jackpot 唔计入）
   const core = v.baseRTP + v.greenRTP + v.redLineRTP + v.purpleRTP;
