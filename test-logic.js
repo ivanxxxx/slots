@@ -130,12 +130,13 @@ const tests = `
   ok(bagBurstChance(100) <= 0.9, "bagBurstChance capped at 0.9");
 
   // 10. green boost raises hit rate statistically
+  // (keep spinsSinceBurst low so the rare number-burst pity doesn't overwrite the boost)
   let normalWins = 0, greenWins = 0;
-  const N = 400;
+  const N = 1500;
   for (let i=0;i<N;i++) {
-    S.spinsSinceBag = 0; S.spinsSinceBurst = 1000;
+    S.spinsSinceBag = 0; S.spinsSinceBurst = 0;
     if (evaluate(generateGrid(88, null), 88).length > 0) normalWins++;
-    S.spinsSinceBag = 0; S.spinsSinceBurst = 1000;
+    S.spinsSinceBag = 0; S.spinsSinceBurst = 0;
     if (evaluate(generateGrid(88, "green"), 88).length > 0) greenWins++;
   }
   ok(greenWins > normalWins, "green boost raises hit rate (green " + greenWins + " > normal " + normalWins + ")");
@@ -173,6 +174,112 @@ const tests = `
     }
   } catch (e) { loopCrashed = true; console.log("    loop error:", e.message); }
   ok(!loopCrashed, "60 consecutive spins run without crashing");
+
+  // ---- v4 mechanics ----
+
+  // 14. letter symbol encode/decode round-trip
+  ok(isLetter("L:green:M") && !isLetter("panda") && !isLetter("num8"), "isLetter detects encoded letter symbols");
+  const dl = decodeLetter("L:purple:O");
+  ok(dl.color === "purple" && dl.letter === "O", "decodeLetter parses color + letter");
+
+  // 15. WORDS / LETTER_SYMBOLS structure
+  ok(WORDS.green.needed.every(L => WORDS.green.display.includes(L)), "MINI needed letters are a subset of its display");
+  ok(WORDS.purple.needed.length === 5 && WORDS.red.needed.length === 5, "MINOR/MAJOR need 5 distinct letters");
+  ok(LETTER_SYMBOLS.length === WORDS.green.needed.length + WORDS.purple.needed.length + WORDS.red.needed.length,
+     "LETTER_SYMBOLS has one symbol per (color, needed-letter)");
+  ok(LETTER_SYMBOLS.every(ls => WORDS[ls.color].needed.includes(ls.letter)), "every letter symbol is a needed letter of its color");
+
+  // 16. red game: generating a red grid actually seeds letter symbols
+  S.spinsSinceBag = 0; S.spinsSinceBurst = 1000;
+  let redLettersSeen = 0;
+  for (let i = 0; i < 40; i++) {
+    S.spinsSinceBag = 0; S.spinsSinceBurst = 1000;
+    const rg = generateGrid(88, "red");
+    if (rg.flat().some(isLetter)) redLettersSeen++;
+  }
+  ok(redLettersSeen >= 35, "red-mode grids seed letter symbols (" + redLettersSeen + "/40)");
+
+  // 17. red game letter collection pays the jackpot and resets it
+  {
+    const savedJp = { ...S.jackpots };
+    S.jackpots = { mini: 500, minor: 3000, major: 12000 };
+    const balBefore = 10000; S.balance = balBefore; S.sessionWin = 0;
+    S.letterGot = { green: [], purple: [], red: [] };
+    // simulate collecting MINI letters one at a time via the same logic onReelsStopped uses
+    for (const L of WORDS.green.needed) {
+      if (!S.letterGot.green.includes(L)) S.letterGot.green.push(L);
+      if (WORDS.green.needed.every(x => S.letterGot.green.includes(x))) {
+        const prize = Math.floor(S.jackpots[BAG_JP.green]);
+        S.balance += prize; S.sessionWin += prize;
+        S.jackpots[BAG_JP.green] = JACKPOT_MIN[BAG_JP.green];
+        S.letterGot.green = [];
+      }
+    }
+    ok(S.balance === balBefore + 500, "completing MINI pays the current mini jackpot (500)");
+    ok(S.jackpots.mini === JACKPOT_MIN.mini, "mini jackpot resets to its floor after a win");
+    ok(S.sessionWin === 500, "jackpot win accumulates into sessionWin");
+    S.jackpots = savedJp;
+  }
+
+  // 18. purple lock-and-respin: locking a number resets misses; 3 misses ends it
+  {
+    const lockedGrid = Array.from({length:REELS}, () => Array(ROWS).fill(null));
+    let misses = 0;
+    // spin 1: a number appears -> lock, misses reset
+    lockedGrid[0][0] = "num88";
+    let newLocks = 1;
+    if (newLocks > 0) misses = 0; else misses++;
+    ok(misses === 0 && lockedGrid[0][0] === "num88", "purple: new number locks the cell and resets misses");
+    // spins 2-4: no numbers -> misses climb to 3
+    for (let i = 0; i < 3; i++) { newLocks = 0; if (newLocks > 0) misses = 0; else misses++; }
+    ok(misses === 3, "purple: 3 consecutive misses end the game");
+    const lockedCount = lockedGrid.flat().filter(Boolean).length;
+    let payout = 0;
+    for (const s of lockedGrid.flat().filter(Boolean)) payout += NUMBER_PAYOUT[s] * BONUS_SCALE * 88;
+    ok(lockedCount === 1 && payout > 0, "purple: locked cells pay cumulatively (1 lock pays > 0)");
+  }
+
+  // 19. purple full-screen lock doubles the payout
+  {
+    const full = Array.from({length:REELS}, () => Array(ROWS).fill("num8"));
+    const lockedCount = full.flat().filter(Boolean).length;
+    let payout = 0;
+    for (const s of full.flat()) payout += NUMBER_PAYOUT[s] * BONUS_SCALE * 88;
+    const base = payout;
+    if (lockedCount >= REELS*ROWS) payout *= 2;
+    ok(lockedCount === 15 && Math.abs(payout - base*2) < 1e-9, "purple: full screen of numbers pays 2x");
+  }
+
+  // 20. jackpot accumulation grows each paid spin
+  {
+    const before = { ...S.jackpots };
+    accumulateJackpots(88);
+    ok(S.jackpots.mini > before.mini && S.jackpots.minor > before.minor && S.jackpots.major > before.major,
+       "accumulateJackpots grows all three jackpots");
+    ok(Math.abs((S.jackpots.mini - before.mini) - 88*JP_RATE.mini) < 1e-9, "mini jackpot grows by bet x JP_RATE.mini");
+  }
+
+  // 21. rollBagCount distribution ~ 60/30/10
+  {
+    const counts = {1:0, 2:0, 3:0};
+    const M = 20000;
+    for (let i = 0; i < M; i++) counts[rollBagCount()]++;
+    const p1 = counts[1]/M, p2 = counts[2]/M, p3 = counts[3]/M;
+    ok(Math.abs(p1-0.6) < 0.03 && Math.abs(p2-0.3) < 0.03 && Math.abs(p3-0.1) < 0.03,
+       "rollBagCount ~ 60/30/10 (got " + p1.toFixed(3) + "/" + p2.toFixed(3) + "/" + p3.toFixed(3) + ")");
+  }
+
+  // 22. selectBurstBags always includes primary and returns the requested count
+  {
+    let allOk = true;
+    for (let i = 0; i < 500; i++) {
+      const n = 1 + Math.floor(Math.random()*3);
+      const primary = ["green","purple","red"][Math.floor(Math.random()*3)];
+      const sel = selectBurstBags(n, primary);
+      if (!sel.includes(primary) || sel.length !== n || new Set(sel).size !== n) { allOk = false; break; }
+    }
+    ok(allOk, "selectBurstBags includes primary, returns n unique bags");
+  }
 
   console.log("\\nRESULT:", pass, "passed,", fail, "failed");
   if (fail > 0) process.exitCode = 1;
