@@ -4,6 +4,12 @@
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
 
+## v7.6 changes — 福袋充能保存＋第一列移除百搭 (per user feedback, 2026-12-31)
+
+- **福袋充能保存**：用户发现刷新后福袋充能会重置。根因：save 系统（`saveGame`/`loadProfile`/`defaultSave`）冇储存 `bagCharge`。修复：三个函数都加入 `bagCharge`；充能变动时（collectBags 循环＋triggerBagBursts）主动 `markDirty()`；载入旧存档（无 bagCharge 字段）时安全回落 0。
+- **第一列移除百搭**：用户要求第一列（最左 reel，`grid[0]`）唔好有百搭图案。`generateGrid` 嘅绿袋（`WILD_INJECT_RATE`）同普通游戏（`BASE_WILD_INJECT_RATE`）百搭注入循环由 `r=0` 改为 `r=1`，跳过第一列。实测第一列 0 百搭，其他列注入正常。
+- **RTP 重新校準**：第一列移除百搭令派彩减少（尤其绿袋），`PAYTABLE_K` 由 0.016205 上调到 **0.018722（+15.5%）** 补偿，核心 RTP 维持 **89.97%**。总 RTP ~141.5%。
+
 ## v7.5 changes — 移除福袋标签＋大奖金派彩动画 (per user feedback, 2026-12-31)
 
 - **移除福袋标签**：三个福袋下方的「MINI / MINOR / MAJOR」文字标签已移除（用户要求）。福袋本体同充能效果不变。

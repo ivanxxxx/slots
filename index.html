@@ -411,7 +411,7 @@ const DEBUG = new URLSearchParams(location.search).has("debug");
 // ---------- economy: 余额(元) vs 游戏积分 ----------
 // 1 元 = 10 积分。余额以「元」显示，所有派彩/投注以「积分」为单位。
 // 每次入 game 余额 1000 元 = 10000 积分。
-const GAME_VERSION = "v7.5";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
+const GAME_VERSION = "v7.6";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
 const POINTS_PER_YUAN = 10;
 const START_BALANCE_POINTS = 1000 * POINTS_PER_YUAN;   // 10000 积分 = 1000 元
 const WILD_ON_REELS = 108;            // 绿袋免费游戏注入滚轮的百搭符号数量（提示用）
@@ -484,7 +484,7 @@ const SYMBOLS = {
 const BASE_PAYOUTS = {
   fish:[4,10,25], rabbit:[6,15,40], tiger:[10,25,60], dragon:[15,40,100], panda:[20,60,200]
 };
-let PAYTABLE_K = 0.016205;     // tuned by sim-rtp.js（v7.1：用户要求调低普通派彩 → -8%，由 0.019522）
+let PAYTABLE_K = 0.018722;     // tuned by sim-rtp.js（v7.6：第一列移除百搭→派彩减少，K 上调 +15.5% 补偿，核心 RTP 维持 90%）
 let BONUS_SCALE = 1.000000;    // tuned by sim-rtp.js
 function PAYOUTS_of(sym) { return BASE_PAYOUTS[sym].map(m => m * PAYTABLE_K); }
 
@@ -598,7 +598,7 @@ function generateGrid(bet, freeSpinMode) {
   // GREEN wild injection: seed lots of wild symbols (user request — ~108 on the reels).
   // Each normal cell has a chance to become a wild, so wilds appear randomly and frequently.
   if (freeSpinMode === "green") {
-    for (let r = 0; r < REELS; r++) for (let c = 0; c < ROWS; c++) {
+    for (let r = 1; r < REELS; r++) for (let c = 0; c < ROWS; c++) {   // 第一列（r=0）唔注入百搭（用户要求）
       const cell = grid[r][c];
       if (SYMBOLS[cell] && SYMBOLS[cell].type === "normal" && rand() < WILD_INJECT_RATE) grid[r][c] = "wild";
     }
@@ -606,7 +606,7 @@ function generateGrid(bet, freeSpinMode) {
   // BASE game wild injection (user request): 普通投注游戏都加入随机百搭，可以连线。
   // 比率较低（BASE_WILD_INJECT_RATE），百搭随机出现、代替任何动物图案完成连线。
   if (freeSpinMode === null) {
-    for (let r = 0; r < REELS; r++) for (let c = 0; c < ROWS; c++) {
+    for (let r = 1; r < REELS; r++) for (let c = 0; c < ROWS; c++) {   // 第一列（r=0）唔注入百搭（用户要求）
       const cell = grid[r][c];
       if (SYMBOLS[cell] && SYMBOLS[cell].type === "normal" && rand() < BASE_WILD_INJECT_RATE) grid[r][c] = "wild";
     }
@@ -1312,6 +1312,7 @@ function onReelsStopped() {
       if (rand() < bagBurstChance(S.bagCharge[color])) { burstColor = color; S.bagCharge[color] = 0; }
     }
   }
+  if (found.green || found.purple || found.red) markDirty();   // 福袋充能变动 → 标记自动保存（用户要求刷新后保留）
   updateBagMeters();
 
   // RED letter game: collect letters (a word completes when all its DISTINCT letters are held)
@@ -1426,6 +1427,7 @@ function triggerBagBursts(colors) {
     }
     S.bagCharge[c] = 0;
   }
+  markDirty();   // 福袋充能重置 → 标记自动保存（用户要求刷新后保留）
   updateBagMeters();
   AudioFX.bagBurst();
   playBonusFanfare();
@@ -1924,6 +1926,7 @@ function defaultSave() {
     betIdx: 3, dblLevel: 0,
     displayMode: "points",
     muted: false,
+    bagCharge: { green:0, purple:0, red:0 },   // 福袋充能（用户要求刷新后保存）
     jackpots: { mini: JACKPOT_MIN.mini, minor: JACKPOT_MIN.minor, major: JACKPOT_MIN.major, random: JACKPOT_MIN.random },
     lastBonusDate: todayStr(),   // 新profile当天唔派（由第二日开始先有每日奖励）
     savedAt: Date.now()
@@ -1948,6 +1951,10 @@ function loadProfile(name) {
   if (data.jackpots && typeof data.jackpots.mini === "number") {
     S.jackpots = { mini:data.jackpots.mini, minor:data.jackpots.minor, major:data.jackpots.major, random:data.jackpots.random };
   }
+  for (const c of ["green","purple","red"]) {
+    const v = (data.bagCharge && typeof data.bagCharge[c] === "number" && data.bagCharge[c] >= 0) ? Math.floor(data.bagCharge[c]) : 0;
+    S.bagCharge[c] = v;
+  }
   _lastBonusDate = data.lastBonusDate || null;
   _saveDirty = false;
   updateBalance(); updateBet(); updateJackpots();
@@ -1962,6 +1969,7 @@ function saveGame() {
     betIdx: S.betIdx, dblLevel: S.dblLevel,
     displayMode: S.displayMode,
     muted: S.muted,
+    bagCharge: { green:S.bagCharge.green, purple:S.bagCharge.purple, red:S.bagCharge.red },
     jackpots: { mini:S.jackpots.mini, minor:S.jackpots.minor, major:S.jackpots.major, random:S.jackpots.random },
     lastBonusDate: _lastBonusDate,
     savedAt: Date.now()
