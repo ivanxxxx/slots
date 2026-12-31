@@ -57,8 +57,8 @@ const sim = `
   let C, jackpots, triggers, totalBet;
 
   function resetCounters() {
-    C = { base:0, green:0, redLine:0, jackpot:0, purple:0 };
-    jackpots = { mini:JACKPOT_MIN.mini, minor:JACKPOT_MIN.minor, major:JACKPOT_MIN.major };
+    C = { base:0, green:0, redLine:0, jackpot:0, purple:0, randomJp:0 };
+    jackpots = { mini:JACKPOT_MIN.mini, minor:JACKPOT_MIN.minor, major:JACKPOT_MIN.major, random:JACKPOT_MIN.random };
     triggers = 0; totalBet = 0;
     S.spinsSinceBag = 0; S.spinsSinceBurst = 0;
     S.bagCharge = { green:0, purple:0, red:0 };
@@ -147,18 +147,28 @@ const sim = `
       jackpots.mini  += BET * JP_RATE.mini;
       jackpots.minor += BET * JP_RATE.minor;
       jackpots.major += BET * JP_RATE.major;
+      jackpots.random += BET * JP_RATE.random;
+      if (rand() < RANDOM_JP_CHANCE) {           // 随机 jackpot 随机引爆
+        C.randomJp += Math.floor(jackpots.random);
+        jackpots.random = JACKPOT_MIN.random;
+      }
       const grid = generateGrid(BET, null);
       C.base += evaluate(grid, BET).reduce((a,w)=>a+w.payout, 0);
       handleBurst(grid, 1);
     }
     const baseRTP = C.base/totalBet, greenRTP = C.green/totalBet;
     const redLineRTP = C.redLine/totalBet, jackpotRTP = C.jackpot/totalBet, purpleRTP = C.purple/totalBet;
+    // 随机 jackpot 触发率极低（1/360000），模拟转数唔够佢嘅触发次数（实测太 noisy），
+    // 所以用解析值：每转贡献 = 触发率 × 保底/BET ＋ 累积率（JP_RATE.random）。
+    // （C.randomJp 仍然喺度追踪，可以同解析值对照。）
+    const randomJpRTP = RANDOM_JP_CHANCE * JACKPOT_MIN.random / BET + JP_RATE.random;
     return {
-      baseRTP, greenRTP, redLineRTP, jackpotRTP, purpleRTP,
+      baseRTP, greenRTP, redLineRTP, jackpotRTP, purpleRTP, randomJpRTP,
+      randomJpEmpirical: C.randomJp/totalBet,
       A: baseRTP + greenRTP + redLineRTP,          // PAYTABLE_K-dependent
       B: purpleRTP,                                 // BONUS_SCALE-dependent
-      J: jackpotRTP,                                // fixed (JP_RATE + letter completion)
-      total: baseRTP + greenRTP + redLineRTP + jackpotRTP + purpleRTP,
+      J: jackpotRTP + randomJpRTP,                  // fixed (letter jackpots + random jackpot)
+      total: baseRTP + greenRTP + redLineRTP + jackpotRTP + purpleRTP + randomJpRTP,
       triggersPerSpin: triggers / N
     };
   }
@@ -171,6 +181,7 @@ const sim = `
     console.log("  green:         ", (m.greenRTP*100).toFixed(2)+"%");
     console.log("  red-line:      ", (m.redLineRTP*100).toFixed(2)+"%");
     console.log("  red-jackpot:   ", (m.jackpotRTP*100).toFixed(2)+"%");
+    console.log("  random-jackpot:", (m.randomJpRTP*100).toFixed(2)+"%");
     console.log("  purple:        ", (m.purpleRTP*100).toFixed(2)+"%");
     console.log("  TOTAL RTP:     ", (m.total*100).toFixed(2)+"%");
     global.__RTP_RESULT = { K: PAYTABLE_K, BS: BONUS_SCALE, verifiedRTP: m.total, ok: true };
@@ -186,20 +197,21 @@ const sim = `
   console.log("  green free-spin:   ", (u.greenRTP*100).toFixed(2)+"%");
   console.log("  red line wins:     ", (u.redLineRTP*100).toFixed(2)+"%");
   console.log("  red jackpots:      ", (u.jackpotRTP*100).toFixed(2)+"%");
+  console.log("  random jackpot:    ", (u.randomJpRTP*100).toFixed(2)+"%");
   console.log("  purple lock-respin:", (u.purpleRTP*100).toFixed(2)+"%");
   console.log("  bonus frequency:   1 per", (1/u.triggersPerSpin).toFixed(1), "spins");
   console.log("  A (K-dep) =", u.A.toFixed(4), " B (BS-dep) =", u.B.toFixed(4), " J (fixed) =", u.J.toFixed(4));
 
-  // --- solve: A*K + B*BS + J = 0.98 ---
-  // BONUS_SCALE is pinned to 1.0 so the purple payout EQUALS the locked numbers'
-  // face-value sum (数字即派彩 — what you see is what you win). Only PAYTABLE_K
-  // is tuned to bring the total to 98%.
+  // --- solve: A*K + B*BS = 0.98 (jackpots excluded from the 98% target) ---
+  // 用户决定：四个 jackpot（mini/minor/major/random）唔计入 98% 回报率目标，
+  // 佢哋係纯随机开心派奖。所以 K 只调 base+green+red-line+purple 到 98%。
+  // BONUS_SCALE 固定 1.0（紫色派彩＝锁定数字面值之和，所见即所得）。
   const BS = 1.0;
   const purpleShare = u.B * BS;
-  const K = (0.98 - purpleShare - u.J) / u.A;
-  console.log("=== solution (BONUS_SCALE pinned to 1.0 = face-value payout) ===");
+  const K = (0.98 - purpleShare) / u.A;
+  console.log("=== solution (jackpots excluded; BONUS_SCALE pinned to 1.0 = face-value payout) ===");
   console.log("  PAYTABLE_K =", K.toFixed(6), " BONUS_SCALE =", BS.toFixed(6));
-  if (K <= 0) { console.log("  WARNING: non-positive K — jackpots/purple too generous?"); }
+  if (K <= 0) { console.log("  WARNING: non-positive K — purple too generous?"); }
 
   // --- write to file ---
   let updated = html.replace(/let PAYTABLE_K = [\\d.-]+;/, "let PAYTABLE_K = " + K.toFixed(6) + ";");
@@ -215,11 +227,15 @@ const sim = `
   console.log("  green:         ", (v.greenRTP*100).toFixed(2)+"%");
   console.log("  red-line:      ", (v.redLineRTP*100).toFixed(2)+"%");
   console.log("  red-jackpot:   ", (v.jackpotRTP*100).toFixed(2)+"%");
+  console.log("  random-jackpot:", (v.randomJpRTP*100).toFixed(2)+"%");
   console.log("  purple:        ", (v.purpleRTP*100).toFixed(2)+"%");
   console.log("  TOTAL RTP:     ", (v.total*100).toFixed(2)+"%");
-  const ok = Math.abs(v.total - 0.98) < 0.01;
-  console.log(ok ? "\\n✓ RTP within 1% of 98%" : "\\n✗ RTP off — re-run or adjust");
-  global.__RTP_RESULT = { K, BS, verifiedRTP: v.total, ok };
+  // 验证目标：base+green+red-line+purple = 98%（jackpot 唔计入）
+  const core = v.baseRTP + v.greenRTP + v.redLineRTP + v.purpleRTP;
+  const ok = Math.abs(core - 0.98) < 0.01;
+  console.log("  CORE RTP (excl. jackpots):", (core*100).toFixed(2)+"%");
+  console.log(ok ? "\\n✓ Core RTP within 1% of 98%" : "\\n✗ Core RTP off — re-run or adjust");
+  global.__RTP_RESULT = { K, BS, verifiedRTP: core, ok };
 })();
 `;
 

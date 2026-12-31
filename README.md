@@ -1,8 +1,16 @@
-# 發袋 FU DAI v5 — Lucky Fortune Slots
+# 發袋 FU DAI v6 — Lucky Fortune Slots
 
-**熊貓機台風格 · 三色福袋 · 累積現金奖金 · 集字母拼詞 · 鎖格集數字 · 百搭符號 · 4×5 棋盤 · 98% 回報率**
+**熊貓機台風格 · 三色福袋 · 四個累積奖金（含隨機 Jackpot）· 集字母拼詞 · 鎖格集數字 · 百搭符號 · 4×5 棋盤 · 98% 核心回報率**
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
+
+## v6 changes (per user feedback, 2026-12-31)
+
+- **Jackpot 保底提高＋新增隨機 Jackpot**：MINI **1,500** / MINOR **3,000** / MAJOR **20,000** 积分起，另加一個 **隨機 Jackpot（RANDOM）保底 1,000,000 积分**——每個付費旋轉都有機會隨機引爆（約 1/360,000），派而家累積額後重置保底。四個 Jackpot 全部可累積。
+- **Jackpot 不計入 98% 回報率**（用戶決定）：四個 Jackpot 係纯随机开心派奖；`sim-rtp.js` 現在解 `base+green+red-line+purple = 98%`（核心 RTP），實測核心 **97.70%**。
+- **免費遊戲改手動旋轉**：綠袋／紅袋免費旋轉唔再自動連轉——每轉都要玩家撳「免费 ×N」按鈕；紫袋鎖格重转都要玩家撳「🟣 重转」。福袋遊戲總結算（count-up／下一個福袋）都等玩家撳「继 续」先揭示。
+- **統一顯示單位，玩家可切換**：右上角單位按鈕（「分」／「元」）一撳切換成個畫面嘅計法——積分模式顯示「10,000 积分」，金額模式顯示「1,000 元」，連投注、Jackpot、派彩、賠率表全部跟住轉。
+- **獎勵顯示保持到玩家撳旋轉**：中獎橫幅／BIG WIN／總結算 count-up 唔再自動消失，企喸度等玩家撳旋轉先彈走。
 
 ## v5 changes (per user feedback, 2026-12-31)
 
@@ -28,9 +36,11 @@ A luxury Chinese-themed video slot machine (**5 reels × 4 rows, 40 paylines**) 
 
 | Bag | Jackpot | Bonus game |
 |---|---|---|
-| 🟢 Green | MINI (300 floor) | Free spins ×5, wins pay ×2, **injects lots of wilds (~108 on the reels)** |
-| 🟣 Purple | MINOR (2,000 floor) | Lock-and-respin: numbers lock + reset misses; end after 3 misses; locked cells pay cumulatively; full screen = ×2 |
-| 🔴 Red | MAJOR (10,000 floor) | Free spins ×10: collect letters to spell MINI/MINOR/MAJOR; each word pays its jackpot |
+| 🟢 Green | MINI (1,500 floor) | Free spins ×5 (manual), wins pay ×2, **injects lots of wilds (~108 on the reels)** |
+| 🟣 Purple | MINOR (3,000 floor) | Lock-and-respin (manual respins): numbers lock + reset misses; end after 3 misses; locked cells pay cumulatively; full screen = ×2 |
+| 🔴 Red | MAJOR (20,000 floor) | Free spins ×10 (manual): collect letters to spell MINI/MINOR/MAJOR; each word pays its jackpot |
+
+Plus a **RANDOM jackpot (1,000,000 floor)** that can fire on any paid spin.
 
 All amounts are in **积分** (1 元 = 10 积分).
 
@@ -38,19 +48,21 @@ All amounts are in **积分** (1 元 = 10 积分).
 
 - **余额 (balance)** is displayed in **元** — every session starts at **1,000 元**.
 - **游戏积分 (game points)**: **1 元 = 10 积分**. All **payouts, bets and jackpots** are denominated in **积分** (a session starts with **10,000 积分**).
-- The wallet shows both units side by side so the 1:10 relationship is always visible.
+- The player can toggle the display unit with the top-right button (「分」／「元」): every number on screen — balance, bets, jackpots, payouts, paytable — switches between 积分 and 元 accordingly. Default is 积分.
 
-## RTP ≈ 98% (Monte Carlo tuned)
+## RTP ≈ 98% core (Monte Carlo tuned; jackpots excluded)
 
-`sim-rtp.js` evals the game's actual script, runs 1.5M spins (including all bonus games, jackpot accumulation, letter collection, lock-and-respin and the green wild injection), and solves for `PAYTABLE_K`. **`BONUS_SCALE` is pinned to 1.0** so the purple payout equals the locked numbers' face-value sum (数字即派彩). The green wild-injection rate (`WILD_INJECT_RATE = 0.12`) was tuned so the green game stays exciting without dominating the RTP. Current verified RTP at bet 88: **97.25%**.
+`sim-rtp.js` evals the game's actual script, runs 1.5M spins (including all bonus games, jackpot accumulation, letter collection, lock-and-respin and the green wild injection), and solves for `PAYTABLE_K`. **`BONUS_SCALE` is pinned to 1.0** so the purple payout equals the locked numbers' face-value sum (数字即派彩). The green wild-injection rate (`WILD_INJECT_RATE = 0.12`) was tuned so the green game stays exciting without dominating the RTP.
 
-Component breakdown at bet 88 (approx): base payline ~30%, **green ~32%**, red line-wins ~7%, red jackpots ~12%, purple ~15%. Bonuses trigger ~1 per 17 spins.
+**v6: the four jackpots (MINI/MINOR/MAJOR/RANDOM) are excluded from the 98% target** (user decision — 纯随机开心派奖). The tuner solves `base + green + red-line + purple = 98%` (core RTP). Current verified core RTP at bet 88: **97.70%** (`PAYTABLE_K = 0.017544`). The random jackpot contributes an analytical ~3.56% on top (trigger chance 1/360,000 × floor + accumulation rate), so the all-in RTP is ≈101%.
 
-**Note on bet size:** the jackpot floors (300/2,000/10,000) and the purple face-value payouts are fixed 积分 amounts that do **not** scale with the bet. So the effective RTP is higher at low bets and ≈98% at bet 88. This is inherent to fixed-floor jackpots + face-value purple payouts; raise the bet for the tuned 98% figure.
+Component breakdown at bet 88 (approx): base payline ~30%, **green ~32%**, red line-wins ~7%, purple ~15%; red jackpots ~24% + random jackpot ~3.6% (excluded from core). Bonuses trigger ~1 per 17 spins.
+
+**Note on bet size:** the jackpot floors (1,500/3,000/20,000/1,000,000) and the purple face-value payouts are fixed 积分 amounts that do **not** scale with the bet. So the effective RTP is higher at low bets and ≈98% core at bet 88. This is inherent to fixed-floor jackpots + face-value purple payouts; raise the bet for the tuned 98% figure.
 
 ## Testing
 
-1. **`node test-logic.js`** — 38 logic tests (payline + wild evaluation, grid generation, RNG, burst curve, letter game, purple lock-and-respin, jackpots, `selectBurstBags`).
+1. **`node test-logic.js`** — 39 logic tests (payline + wild evaluation, grid generation, RNG, burst curve, letter game, purple lock-and-respin, four-jackpot accumulation incl. random, `selectBurstBags`).
 2. **`node test-burst.js`** — 16 burst-logic tests (burst-count distribution, bag selection, charge curve, pity, live burst frequencies).
 3. **`node sim-rtp.js`** — RTP tuner + verifier (`SIM_NOWRITE=1` to measure only; `SIM_WILD=<rate>` to override the wild-injection rate; `SIM_BET` / `SIM_N` to set bet / spin count).
 4. **`?debug=1`** — on-screen panel to manually detonate 🟢/🔴/🟣/all bags.
@@ -63,10 +75,10 @@ Single self-contained HTML file (the three bag images are embedded as base64 Web
 
 ## Verified
 
-- 38/38 logic tests pass (`node test-logic.js`).
+- 39/39 logic tests pass (`node test-logic.js`).
 - 16/16 burst-logic tests pass (`node test-burst.js`).
-- RTP simulation verifies ~98% (`node sim-rtp.js`, 1.5M spins).
-- headless-Chrome screenshots verify the 4×5 main view, the persistent burst notice, the green wild-injection game, and the coin charge overlay.
+- RTP simulation verifies core ≈98% (`node sim-rtp.js`, 1.5M spins; jackpots excluded per v6).
+- headless-Chrome screenshots verify the 4×5 main view with four jackpots (incl. RANDOM), the 积分/元 unit toggle, the persistent burst notice, manual free-spin buttons (免费 ×N / 🟣 重转 / 继 续), and the coin charge overlay.
 
 ## Files
 

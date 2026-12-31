@@ -251,13 +251,14 @@ const tests = `
     ok(lockedCount === REELS*ROWS && Math.abs(payout - base*2) < 1e-9, "purple: full screen of numbers pays 2x");
   }
 
-  // 20. jackpot accumulation grows each paid spin
+  // 20. jackpot accumulation grows each paid spin (incl. the random jackpot)
   {
     const before = { ...S.jackpots };
     accumulateJackpots(88);
-    ok(S.jackpots.mini > before.mini && S.jackpots.minor > before.minor && S.jackpots.major > before.major,
-       "accumulateJackpots grows all three jackpots");
+    ok(S.jackpots.mini > before.mini && S.jackpots.minor > before.minor && S.jackpots.major > before.major && S.jackpots.random > before.random,
+       "accumulateJackpots grows all four jackpots (incl. random)");
     ok(Math.abs((S.jackpots.mini - before.mini) - 88*JP_RATE.mini) < 1e-9, "mini jackpot grows by bet x JP_RATE.mini");
+    ok(Math.abs((S.jackpots.random - before.random) - 88*JP_RATE.random) < 1e-9, "random jackpot grows by bet x JP_RATE.random");
   }
 
   // 21. rollBagCount distribution ~ 60/30/10

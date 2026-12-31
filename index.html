@@ -72,10 +72,12 @@
     border:1.5px solid rgba(253,230,138,.6);
     box-shadow:inset 0 0 12px rgba(0,0,0,.8), 0 0 10px rgba(245,158,11,.2); }
   .jp .jp-lbl { display:block; font-size:8px; letter-spacing:2px; font-weight:800; }
-  .jp .jp-val { display:block; font-size:15px; font-weight:900; color:#fde68a; text-shadow:0 0 10px rgba(253,230,138,.6); font-variant-numeric:tabular-nums; }
+  .jp .jp-val { display:block; font-size:11px; font-weight:900; color:#fde68a; text-shadow:0 0 10px rgba(253,230,138,.6); font-variant-numeric:tabular-nums; white-space:nowrap; }
   .jp-mini .jp-lbl { color:#4ade80; } .jp-mini { border-color:rgba(74,222,128,.6); }
   .jp-minor .jp-lbl { color:#c084fc; } .jp-minor { border-color:rgba(192,132,252,.6); }
   .jp-major .jp-lbl { color:#f87171; } .jp-major { border-color:rgba(248,113,113,.7); }
+  .jp-random .jp-lbl { color:#fde68a; } .jp-random { border-color:rgba(253,230,138,.9); box-shadow:inset 0 0 12px rgba(0,0,0,.8), 0 0 16px rgba(245,158,11,.45); }
+  .unitbtn { font-size:13px; font-weight:900; }
 
   /* ---- fortune bags (top, above reels) ---- */
   #bags { display:flex; justify-content:space-around; align-items:center; margin:6px 0 8px; padding:2px 6px; }
@@ -268,8 +270,9 @@
   <div id="topbar">
     <div style="font-size:11px;color:#d4a05a;letter-spacing:1px">🐼 熊貓護體 · 福袋納福</div>
     <div style="display:flex;align-items:center;gap:10px">
-      <div class="wallet"><div class="lbl">余额 BALANCE</div><div class="val" id="balEl">1,000 元</div><div class="pts" id="ptsEl">10,000 积分</div></div>
+      <div class="wallet"><div class="lbl">余额 BALANCE</div><div class="val" id="balEl">10,000 积分</div></div>
       <div class="topbtns">
+        <button class="iconbtn unitbtn" id="unitBtn" title="切换显示单位：金额(元) / 积分">分</button>
         <button class="iconbtn" id="muteBtn">🔊</button>
         <button class="iconbtn" id="infoBtn">?</button>
       </div>
@@ -279,9 +282,10 @@
   <div id="machine">
     <div id="jackpots">
       <div class="jp-row">
-        <div class="jp jp-mini"><span class="jp-lbl">MINI</span><span class="jp-val" id="jpMini">300</span></div>
-        <div class="jp jp-minor"><span class="jp-lbl">MINOR</span><span class="jp-val" id="jpMinor">2,000</span></div>
-        <div class="jp jp-major"><span class="jp-lbl">MAJOR</span><span class="jp-val" id="jpMajor">10,000</span></div>
+        <div class="jp jp-mini"><span class="jp-lbl">MINI</span><span class="jp-val" id="jpMini">1,500</span></div>
+        <div class="jp jp-minor"><span class="jp-lbl">MINOR</span><span class="jp-val" id="jpMinor">3,000</span></div>
+        <div class="jp jp-major"><span class="jp-lbl">MAJOR</span><span class="jp-val" id="jpMajor">20,000</span></div>
+        <div class="jp jp-random"><span class="jp-lbl">RANDOM</span><span class="jp-val" id="jpRandom">1,000,000</span></div>
       </div>
     </div>
     <div id="bags"></div>
@@ -295,14 +299,14 @@
   <div id="controls">
     <div class="betBox">
       <button id="betDown">−</button>
-      <div class="betVal"><div class="lbl">投注·积分</div><div class="num" id="betEl">8</div></div>
+      <div class="betVal"><div class="lbl" id="betLblEl">投注·积分</div><div class="num" id="betEl">8</div></div>
       <button id="betUp">＋</button>
     </div>
     <button id="dblBtn">翻倍 ×1</button>
     <button id="spinBtn">旋 轉</button>
   </div>
 
-  <div id="winBanner"><div class="amt" id="winAmt">0</div><div class="cap">WIN · 积分</div></div>
+  <div id="winBanner"><div class="amt" id="winAmt">0</div><div class="cap">WIN</div></div>
   <div id="fsBanner"></div>
   <div id="bagNotice"></div>
   <div id="bigWin"><div class="bw1" id="bwLabel">TOTAL WIN</div><div class="bw2" id="bwAmt">0</div></div>
@@ -385,7 +389,7 @@ const SYMBOLS = {
 const BASE_PAYOUTS = {
   fish:[4,10,25], rabbit:[6,15,40], tiger:[10,25,60], dragon:[15,40,100], panda:[20,60,200]
 };
-let PAYTABLE_K = 0.014753;     // tuned by sim-rtp.js
+let PAYTABLE_K = 0.017544;     // tuned by sim-rtp.js
 let BONUS_SCALE = 1.000000;    // tuned by sim-rtp.js
 function PAYOUTS_of(sym) { return BASE_PAYOUTS[sym].map(m => m * PAYTABLE_K); }
 
@@ -393,9 +397,11 @@ const BETS = [8, 18, 38, 68, 88];
 const ACTIVATION = { 8:"num8", 18:"num18", 38:"num38", 68:"num68", 88:"num88" };
 const BAG_COLORS = { green:"#22c55e", purple:"#a855f7", red:"#ef4444" };
 const BAG_JP = { green:"mini", purple:"minor", red:"major" };   // bag color -> jackpot key
-const JACKPOT_MIN = { mini:300, minor:2000, major:10000 };
+const JACKPOT_MIN = { mini:1500, minor:3000, major:20000, random:1000000 };
 // fraction of each bet contributed to each jackpot per spin (controls jackpot RTP share)
-const JP_RATE = { mini:0.004, minor:0.006, major:0.010 };
+const JP_RATE = { mini:0.004, minor:0.006, major:0.010, random:0.004 };
+// 随机 jackpot：每个付费旋转以此概率随机引爆（中咗就派而家累积额＋重置保底）
+const RANDOM_JP_CHANCE = 1 / 360000;
 
 // letter words for the red bag game: color -> word letters.
 // `display` is what the HUD shows (full word); `needed` is the set of DISTINCT
@@ -440,7 +446,9 @@ const S = {
   particles: [],
   shakeT: 0,
   muted: false,
-  jackpots: { mini:JACKPOT_MIN.mini, minor:JACKPOT_MIN.minor, major:JACKPOT_MIN.major },
+  displayMode: "points",    // "points" = 显示积分 | "yuan" = 显示金额（元）；玩家可切换
+  sessionPending: false,    // 免费游戏结束，等玩家撳旋转先揭示总结算／下一个福袋
+  jackpots: { mini:JACKPOT_MIN.mini, minor:JACKPOT_MIN.minor, major:JACKPOT_MIN.major, random:JACKPOT_MIN.random },
   sessionWin: 0,             // accumulated bonus-session wins (revealed counting-up at the end)
   // red letter game
   letterGot: { green:[], purple:[], red:[] },  // collected letter indices per color
@@ -1072,13 +1080,23 @@ function doSpin() {
   if (!isFree) {
     S.balance -= bet;
     accumulateJackpots(bet);   // progressive jackpots grow with every bet
+    // 随机 jackpot：每个付费旋转有机会随机引爆（派而家累积额＋重置保底）
+    if (rand() < RANDOM_JP_CHANCE) {
+      const rjp = Math.floor(S.jackpots.random);
+      S.balance += rjp;
+      S.jackpots.random = JACKPOT_MIN.random;
+      AudioFX.wordComplete();
+      toast(`🎰 随机奖金引爆！+${fmtDisplay(rjp)}`);
+      spawnCoins(canvasW*0.5, canvasH*0.4, 40);
+      S.shakeT = 0.5;
+    }
     updateBalance();
     updateJackpots();
   } else if (!isPurple) { S.freeSpins--; updateSpinBtn(); }
 
   S.spinning = true;
   S.lastWins = [];
-  $("winBanner").classList.remove("show");
+  hideWinDisplays();   // 奖励显示保持到玩家撳旋转，呢度先弹走
   AudioFX.spinStart();
 
   const grid = generateGrid(bet, S.freeSpinMode);
@@ -1116,6 +1134,7 @@ function accumulateJackpots(bet) {
   S.jackpots.mini += bet * JP_RATE.mini;
   S.jackpots.minor += bet * JP_RATE.minor;
   S.jackpots.major += bet * JP_RATE.major;
+  S.jackpots.random += bet * JP_RATE.random;
 }
 
 function onReelsStopped() {
@@ -1140,7 +1159,7 @@ function onReelsStopped() {
     if (S.lockMisses >= 3 || lockedCount >= REELS*ROWS) {
       endPurpleGame();
     } else {
-      setTimeout(() => doSpin(), 900);
+      updateSpinBtn();   // 手动重转：等玩家撳「重转」
     }
     return;
   }
@@ -1179,7 +1198,7 @@ function onReelsStopped() {
             S.jackpots[jpKey] = JACKPOT_MIN[jpKey]; // reset jackpot
             S.letterGot[color] = []; // allow re-completing
             AudioFX.wordComplete();
-            toast(`🎉 ${WORDS[color].name} 完成！+${formatNum(prize)} 积分`);
+            toast(`🎉 ${WORDS[color].name} 完成！+${fmtDisplay(prize)}`);
             spawnCoins(canvasW*0.5, canvasH*0.5, 25);
             updateBalance();
             updateJackpots();
@@ -1211,13 +1230,11 @@ function onReelsStopped() {
     const colors = selectBurstBags(n, primary);
     triggerBagBursts(colors);  // queue the bag game(s)
   }
-  // keep free spins running; queued bag games run once they finish
+  // 免费游戏由玩家控制：剩低免费旋转时等玩家撳「免费 ×N」继续；成铺福袋游戏完就 maybeEndSession
   if (S.freeSpins > 0) {
-    setTimeout(() => { if (S.freeSpins > 0) doSpin(); }, 900);
-  } else if (S.bonusQueue.length > 0) {
-    setTimeout(() => processBonusQueue(), 900);
+    updateSpinBtn();
   } else {
-    finishBonusSession();
+    maybeEndSession();
   }
 }
 
@@ -1239,8 +1256,7 @@ function endPurpleGame() {
     updateBalance();
   }
   updateSpinBtn();
-  if (S.bonusQueue.length > 0) processBonusQueue();
-  else finishBonusSession();
+  maybeEndSession();
 }
 
 function rollBagCount() {
@@ -1304,6 +1320,7 @@ const BAG_NOTICE = {
 };
 // Show the big notice and wait for the player to click spin before starting.
 function queueBagGame(color) {
+  hideWinDisplays();   // 福袋提示框企最前，先弹走奖励显示
   S.pendingBagGame = color;
   const notice = $("bagNotice");
   const cfg = BAG_NOTICE[color];
@@ -1320,6 +1337,13 @@ function hideBagNotice() { $("bagNotice").classList.remove("show"); }
 // Spin-button handler: if a bag game is pending, the player's click starts it
 // (this is what dismisses the big notice — user request: notice stays until spin).
 function onSpinClick() {
+  if (S.sessionPending) {
+    // 免费游戏结算：玩家撳旋转先揭示总结算 count-up／下一个福袋
+    S.sessionPending = false;
+    if (S.bonusQueue.length > 0) processBonusQueue();
+    else finishBonusSession();
+    return;
+  }
   if (S.pendingBagGame) {
     const color = S.pendingBagGame;
     S.pendingBagGame = null;
@@ -1343,19 +1367,18 @@ function mostChargedBag() {
 
 function showWin(amount, bet) {
   const ratio = amount / bet;
-  $("winAmt").textContent = formatNum(amount);
+  $("winAmt").textContent = fmtDisplay(amount);
   $("winBanner").classList.add("show");
   AudioFX.coinDrop(Math.min(4, ratio / 10));
   spawnCoins(canvasW*0.5, canvasH*0.5, Math.min(40, 8 + Math.floor(ratio)));
   if (ratio >= 20) {
     S.shakeT = 0.5;
-    $("bwLabel").textContent = (ratio >= 100 ? "MEGA WIN" : "BIG WIN") + " · 积分";
-    $("bwAmt").textContent = formatNum(amount);
+    $("bwLabel").textContent = ratio >= 100 ? "MEGA WIN" : "BIG WIN";
+    $("bwAmt").textContent = fmtDisplay(amount);
     $("bigWin").classList.add("show");
     for (let i = 0; i < 5; i++) setTimeout(() => spawnCoins(canvasW*rand(), canvasH*0.5, 18), i*150);
-    setTimeout(() => $("bigWin").classList.remove("show"), 2200);
   }
-  setTimeout(() => $("winBanner").classList.remove("show"), 1800);
+  // 奖励显示保持到玩家撳旋转先弹走（唔再自动消失）
 }
 
 // ---------- bonus games ----------
@@ -1400,21 +1423,23 @@ function finishBonusSession() {
   if (total > 0) showCountUpTotal(total);
 }
 function showCountUpTotal(total) {
-  // count up from 0 with rousing fanfare
+  // count up from 0 with rousing fanfare; stays until the player clicks spin
+  $("winBanner").classList.remove("show");
   AudioFX.coinDrop(4);
-  $("bwLabel").textContent = "🎉 TOTAL WIN · 积分 🎉";
+  $("bwLabel").textContent = "🎉 TOTAL WIN 🎉";
   $("bigWin").classList.add("show");
   const dur = 1800;
   const t0 = performance.now();
   function step(now) {
+    if (!$("bigWin").classList.contains("show")) return;   // 俾玩家撳旋转弹走就停
     const p = Math.min(1, (now - t0) / dur);
     const eased = 1 - Math.pow(1 - p, 3);
-    $("bwAmt").textContent = formatNum(Math.floor(total * eased));
+    $("bwAmt").textContent = fmtDisplay(Math.floor(total * eased));
     if (p < 1) requestAnimationFrame(step);
     else {
-      $("bwAmt").textContent = formatNum(total);
+      $("bwAmt").textContent = fmtDisplay(total);
       for (let i = 0; i < 6; i++) setTimeout(() => spawnCoins(canvasW*rand(), canvasH*0.4, 20), i*120);
-      setTimeout(() => { $("bigWin").classList.remove("show"); }, 1600);
+      // 保持到玩家撳旋转先弹走
     }
   }
   requestAnimationFrame(step);
@@ -1501,16 +1526,18 @@ function updateBagMeters() {
   }
 }
 function updateJackpots() {
-  $("jpMini").textContent = formatNum(Math.floor(S.jackpots.mini));
-  $("jpMinor").textContent = formatNum(Math.floor(S.jackpots.minor));
-  $("jpMajor").textContent = formatNum(Math.floor(S.jackpots.major));
+  $("jpMini").textContent = fmtDisplay(Math.floor(S.jackpots.mini));
+  $("jpMinor").textContent = fmtDisplay(Math.floor(S.jackpots.minor));
+  $("jpMajor").textContent = fmtDisplay(Math.floor(S.jackpots.major));
+  $("jpRandom").textContent = fmtDisplay(Math.floor(S.jackpots.random));
 }
 function updateBalance() {
-  $("balEl").textContent = fmtYuan(S.balance);   // 余额以「元」显示
-  $("ptsEl").textContent = fmtPts(S.balance);    // 同时显示积分（1元=10分）
+  $("balEl").textContent = fmtDisplay(S.balance);   // 统一显示单位（玩家可切换 金额/积分）
 }
 function updateBet() {
-  $("betEl").textContent = formatNum(effectiveBet());
+  $("betEl").textContent = fmtAmountNumber(effectiveBet());
+  const lbl = $("betLblEl");
+  if (lbl) lbl.textContent = S.displayMode === "points" ? "投注·积分" : "投注·金额";
   $("actSymEl").textContent = SYMBOLS[ACTIVATION[BETS[S.betIdx]]].value;
   const dbl = $("dblBtn");
   dbl.textContent = "翻倍 ×" + Math.pow(2, S.dblLevel);
@@ -1518,16 +1545,27 @@ function updateBet() {
 }
 function updateSpinBtn() {
   const btn = $("spinBtn");
-  if (S.pendingBagGame) {
+  if (S.sessionPending) {
+    // 免费游戏结束——等玩家撳呢个制先揭示总结算／下一个福袋
+    btn.textContent = "继 续";
+    btn.classList.add("freeSpin");
+    btn.disabled = false;
+  } else if (S.pendingBagGame) {
     // a bag game is waiting — the notice stays until the player clicks this
     const names = { green:"🟢 开始绿袋", red:"🔴 开始红袋", purple:"🟣 开始紫袋" };
     btn.textContent = names[S.pendingBagGame] || "开始游戏";
     btn.classList.add("freeSpin");
     btn.disabled = false;
   } else if (S.freeSpins > 0) {
+    // 免费游戏由玩家控制：撳一下先转下一次
     btn.textContent = `免费 ×${S.freeSpins}`;
     btn.classList.add("freeSpin");
-    btn.disabled = true;
+    btn.disabled = false;
+  } else if (S.freeSpinMode === "purple") {
+    // 紫袋锁格重转：手动
+    btn.textContent = "🟣 重转";
+    btn.classList.add("freeSpin");
+    btn.disabled = false;
   } else {
     btn.textContent = "旋 轉";
     btn.classList.remove("freeSpin");
@@ -1539,6 +1577,29 @@ function formatNum(n) { return Math.floor(n).toLocaleString("en-US"); }
 function ptsToYuan(p) { return p / POINTS_PER_YUAN; }
 function fmtPts(p) { return formatNum(p) + " 积分"; }
 function fmtYuan(p) { return formatNum(ptsToYuan(p)) + " 元"; }
+// 统一显示单位：根据 S.displayMode 把积分转成玩家选择嘅单位（金额/积分）
+function fmtAmountNumber(points) {
+  if (S.displayMode === "points") return formatNum(points);
+  const y = points / POINTS_PER_YUAN;
+  return Number.isInteger(y) ? formatNum(y) : y.toFixed(1);
+}
+function fmtDisplay(points) {
+  return fmtAmountNumber(points) + (S.displayMode === "points" ? " 积分" : " 元");
+}
+// 弹走所有奖励显示（winBanner / bigWin）——奖励显示保持到玩家撳旋转先弹走
+function hideWinDisplays() {
+  $("winBanner").classList.remove("show");
+  $("bigWin").classList.remove("show");
+}
+// 免费游戏结算：有嘅揭示（总结算 count-up／下一个福袋）就等玩家撳旋转，冇就即时重置
+function maybeEndSession() {
+  if (S.bonusQueue.length > 0 || S.sessionWin > 0) {
+    S.sessionPending = true;
+    updateSpinBtn();
+  } else {
+    finishBonusSession();
+  }
+}
 let toastTimer = null;
 function toast(msg) {
   const t = $("toast");
@@ -1588,8 +1649,9 @@ function bagSVG(color, charge) {
 function buildPaytable() {
   const pt = $("paytable");
   let html = "<h3>经济单位</h3><table>";
-  html += `<tr><td>余额</td><td>以<b>元</b>显示（每次入 game 1,000 元）</td></tr>`;
-  html += `<tr><td>游戏积分</td><td><b>1 元 = 10 积分</b>；所有派彩／投注均以<b>积分</b>为单位</td></tr>`;
+  html += `<tr><td>余额</td><td>每次入 game <b>1,000 元</b>（= 10,000 积分）</td></tr>`;
+  html += `<tr><td>换算</td><td><b>1 元 = 10 积分</b></td></tr>`;
+  html += `<tr><td>显示单位</td><td>用右上角 <b>元/分</b> 按钮切换：「金额」＝全部用元计，「积分」＝全部用积分计</td></tr>`;
   html += "</table>";
   html += "<h3>动物图案（4×5 · 40 线，3/4/5 连线 = 投注×）</h3><table>";
   for (const sym of ["fish","rabbit","tiger","dragon","panda"]) {
@@ -1597,14 +1659,15 @@ function buildPaytable() {
     html += `<tr><td class="sym">${SYMBOLS[sym].emoji}</td><td>${Math.round(p[0])}×</td><td>${Math.round(p[1])}×</td><td>${Math.round(p[2])}×</td></tr>`;
   }
   html += `<tr><td class="sym" style="color:#fde68a">⭐</td><td colspan=3><b>百搭 Wild</b>：代替任何动物图案；绿色福袋免费游戏会注入大量百搭（滚轮上约 ${WILD_ON_REELS} 个，随机出现）</td></tr>`;
-  html += "</table><h3>累积奖金（红袋集字母拼词派彩，单位：积分）</h3><table>";
-  html += `<tr><td style="color:#4ade80">MINI（绿）</td><td>保底 ${formatNum(JACKPOT_MIN.mini)} 积分，随投注累积</td></tr>`;
-  html += `<tr><td style="color:#c084fc">MINOR（紫）</td><td>保底 ${formatNum(JACKPOT_MIN.minor)} 积分，随投注累积</td></tr>`;
-  html += `<tr><td style="color:#f87171">MAJOR（红）</td><td>保底 ${formatNum(JACKPOT_MIN.major)} 积分，随投注累积</td></tr>`;
+  html += "</table><h3>累积奖金（随投注累积）</h3><table>";
+  html += `<tr><td style="color:#4ade80">MINI（绿）</td><td>保底 ${fmtDisplay(JACKPOT_MIN.mini)}，红袋集字母拼词派彩</td></tr>`;
+  html += `<tr><td style="color:#c084fc">MINOR（紫）</td><td>保底 ${fmtDisplay(JACKPOT_MIN.minor)}，红袋集字母拼词派彩</td></tr>`;
+  html += `<tr><td style="color:#f87171">MAJOR（红）</td><td>保底 ${fmtDisplay(JACKPOT_MIN.major)}，红袋集字母拼词派彩</td></tr>`;
+  html += `<tr><td style="color:#fde68a">RANDOM（随机）</td><td>保底 ${fmtDisplay(JACKPOT_MIN.random)}，每个付费旋转随机引爆，派而家累积额＋重置保底</td></tr>`;
   html += "</table><h3>福袋奖励</h3><table>";
   html += `<tr><td style="color:#4ade80">🟢 绿色</td><td>免费游戏×5，派彩×2＋注入大量百搭符号（滚轮约 ${WILD_ON_REELS} 个百搭随机出现）</td></tr>`;
   html += `<tr><td style="color:#f87171">🔴 红色</td><td>免费游戏×10，集字母拼 MINI/MINOR/MAJOR 派对应奖金</td></tr>`;
-  html += `<tr><td style="color:#c084fc">🟣 紫色</td><td>锁格集数字：出数字锁格＋重置3次，连续3次落空结束，锁几多个格派几多（积分），全屏=2×</td></tr>`;
+  html += `<tr><td style="color:#c084fc">🟣 紫色</td><td>锁格集数字：出数字锁格＋重置3次，连续3次落空结束，锁几多个格派几多，全屏=2×</td></tr>`;
   html += "</table><h3>激活方式</h3><table>";
   html += `<tr><td>福袋</td><td>出现福袋图案装入同色福袋，<b>随机引爆</b>（1-3 个可同时激活）</td></tr>`;
   html += `<tr><td>数字爆发</td><td>一屏数字图案→即时引爆充能最高福袋</td></tr>`;
@@ -1620,6 +1683,16 @@ $("betUp").addEventListener("click", () => { if (S.freeSpins===0){ S.betIdx = Ma
 $("betDown").addEventListener("click", () => { if (S.freeSpins===0){ S.betIdx = Math.max(0, S.betIdx-1); updateBet(); } });
 $("dblBtn").addEventListener("click", () => { if (S.freeSpins===0){ S.dblLevel = (S.dblLevel + 1) % 4; updateBet(); } });
 $("infoBtn").addEventListener("click", () => $("payOverlay").classList.add("show"));
+$("unitBtn").addEventListener("click", () => {
+  // 统一显示单位切换：积分 <-> 金额（元）。1 元 = 10 积分。
+  S.displayMode = S.displayMode === "points" ? "yuan" : "points";
+  $("unitBtn").textContent = S.displayMode === "points" ? "分" : "元";
+  toast(S.displayMode === "points" ? "已切换为积分显示" : "已切换为金额显示");
+  updateBalance();
+  updateBet();
+  updateJackpots();
+  buildPaytable();
+});
 $("payClose").addEventListener("click", () => $("payOverlay").classList.remove("show"));
 $("muteBtn").addEventListener("click", () => {
   S.muted = !S.muted;
