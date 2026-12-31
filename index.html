@@ -409,7 +409,8 @@ const REELS = 5, ROWS = 4;          // v5: 4 rows x 5 reels (was 3x5)
 const DEBUG = new URLSearchParams(location.search).has("debug");
 // v7.12: 真實賭場 RTP 模式（?mode=casino）。独立入口＋独立存档，完全唔影響默认版本。
 // 目標：×1 总 RTP ~97.5%（真实赌场范围 92-98%），核心主导、jackpot/大數字佔比細。
-const CASINO_MODE = new URLSearchParams(location.search).get("mode") === "casino";
+// 啟動：(1) query ?mode=casino（online 用）；(2) 檔案路徑含 "casino"（APK/HAP 封裝用，本地載入未必帶到 query）。online 路徑 /slots/ 冇 "casino"，零影響。
+const CASINO_MODE = new URLSearchParams(location.search).get("mode") === "casino" || /casino/i.test(location.pathname);
 
 // ---------- economy: 余额(元) vs 游戏积分 ----------
 // 1 元 = 10 积分。余额以「元」显示，所有派彩/投注以「积分」为单位。

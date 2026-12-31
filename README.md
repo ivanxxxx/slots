@@ -9,6 +9,7 @@
 用户要求：做一个真实赌场 RTP 的版本，分开一个入口，唔影响目前 online 嘅版本。背景：用户问咗赌场嘅累积奖/jackpot 係咪计埋入全局 RTP（係——真实赌场 RTP 係全局回报，包埋 jackpot），而真实赌场一般係 92-98%。
 
 - **独立入口**：`https://ivanxxxx.github.io/slots/?mode=casino`。单一档案（无重复 base64 图），`CASINO_MODE` 喺脚本顶部偵测 `?mode=casino`。**默认版本（无参数）完全唔受影響**（版本tag 仍係 v7.11，行为不变）。
+- **APK/HAP 封裝**：賭場版可封裝成安卓 APK（WebView wrapper）同鸿蒙 HAP（Web 組件載入 rawfile）。因為 WebView/rawfile 載入本地檔時未必帶到 query string，`CASINO_MODE` 加咗第二個啟動訊號：**檔案路徑含 "casino"**（`/casino/i.test(location.pathname)`，對 online 版本零影響——`/slots/` 路徑冇 "casino"）。封裝時將 index.html 複製做 `casino.html` 再載入即可啟動賭場模式。成品：`發袋賭場版.apk` / `發袋賭場版.hap`（Desktop）。
 - **独立存档**：casino mode 用 `fudai_casino_profile_` / `fudai_casino_current` namespace，同默认版本完全隔离（jackpot 保底值唔同，混用会乱）。
 - **版本标签**：casino mode 左下角显示 `v7.11-casino`，方便确认自己喺边个模式。
 - **RTP 重新设计（sim 实测，N=300k）**：
