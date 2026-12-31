@@ -4,6 +4,12 @@
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
 
+## v7.4 changes — RANDOM jackpot 改名 JACKPOT (per user feedback, 2026-12-31)
+
+- **用户要求：将 random 奖励改名叫 jackpot**。第四个累积奖金（保底 100,000 积分、每个付费旋转随机引爆）的显示名由「RANDOM」改为「JACKPOT」。
+- 改动位：顶部奖金列标签、派彩表（`JACKPOT（随机）`）、引爆 toast（`🎰 JACKPOT 引爆！`）。内部 key `random`／class／id 保持不变（存档兼容）。
+- **顺手修正**：派彩表「回报率 约 98%」已过时（v7.1 起核心目标为 90%），改为「约 90%」。
+
 ## v7.3 changes — 普通游戏随机百搭＋隐藏链接 (per user feedback, 2026-12-31)
 
 - **普通投注游戏加入随机百搭**：新增 `BASE_WILD_INJECT_RATE = 0.02`——普通游戏（非免费游戏）每个普通格有 2% 机会变百搭，百搭代替任何动物图案完成连线。实测注入率 ~1.94%。
