@@ -19,11 +19,17 @@
   html,body { height:100%; overflow:hidden; background:#0d0202; color:#f5e6c8;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC","Noto Sans TC",sans-serif; }
   #app { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center;
-    background:radial-gradient(ellipse at 50% -20%, #4a0e0e 0%, #1a0505 45%, #0d0202 100%);
+    background:
+      radial-gradient(ellipse at 50% -20%, rgba(140,30,20,.55) 0%, transparent 55%),
+      repeating-linear-gradient(45deg, rgba(255,205,90,.035) 0 2px, transparent 2px 26px),
+      repeating-linear-gradient(-45deg, rgba(255,205,90,.035) 0 2px, transparent 2px 26px),
+      radial-gradient(ellipse at 50% 115%, rgba(90,15,10,.65), transparent 60%),
+      linear-gradient(180deg, #2b0909 0%, #190505 55%, #0c0202 100%);
     user-select:none; -webkit-user-select:none; touch-action:manipulation; }
   #app::before { content:""; position:absolute; inset:0; pointer-events:none;
-    background:radial-gradient(circle at 20% 30%, rgba(255,200,80,.07), transparent 40%),
-               radial-gradient(circle at 80% 70%, rgba(255,80,80,.06), transparent 40%); }
+    background:radial-gradient(circle at 15% 25%, rgba(255,200,80,.08), transparent 35%),
+               radial-gradient(circle at 85% 75%, rgba(255,90,60,.07), transparent 35%),
+               radial-gradient(circle at 50% 100%, rgba(34,211,238,.10), transparent 45%); }
 
   #topbar { width:100%; max-width:560px; display:flex; justify-content:space-between; align-items:center;
     padding:calc(10px + env(safe-area-inset-top)) 16px 6px; z-index:5; }
@@ -40,14 +46,27 @@
     background:rgba(245,158,11,.1); color:#fde68a; font-weight:800; cursor:pointer; font-size:15px; }
   .iconbtn:active { transform:scale(.92); }
 
-  #machine { position:relative; width:min(96vw,560px); margin-top:4px; z-index:4;
-    background:linear-gradient(160deg,#3a0d0d,#240808);
-    border:2px solid rgba(245,158,11,.4); border-radius:20px;
-    box-shadow:0 0 50px rgba(245,158,11,.2), inset 0 0 30px rgba(0,0,0,.6);
-    padding:12px; }
-  #reelWrap { position:relative; border-radius:12px; overflow:hidden;
-    background:linear-gradient(180deg,#1a0505,#2a0a0a);
-    border:1px solid rgba(245,158,11,.25); }
+  #machine { position:relative; width:min(96vw,560px); margin-top:6px; z-index:4;
+    background:linear-gradient(160deg,#4a1010,#2a0808 60%,#1c0606);
+    border:2px solid rgba(253,230,138,.75); border-radius:22px;
+    box-shadow:
+      0 0 0 4px rgba(120,53,12,.95),
+      0 0 0 5px rgba(253,230,138,.55),
+      0 0 0 10px rgba(50,16,4,.95),
+      0 0 0 11px rgba(253,230,138,.3),
+      0 0 70px rgba(245,158,11,.32),
+      0 0 130px rgba(34,211,238,.14),
+      0 26px 70px rgba(0,0,0,.85),
+      inset 0 0 55px rgba(0,0,0,.78),
+      inset 0 2px 0 rgba(253,230,138,.35);
+    padding:14px; }
+  #machine::after { content:""; position:absolute; left:8%; right:8%; bottom:-14px; height:14px;
+    background:radial-gradient(ellipse at 50% 0%, rgba(34,211,238,.5), transparent 70%);
+    filter:blur(6px); pointer-events:none; }
+  #reelWrap { position:relative; border-radius:14px; overflow:hidden;
+    background:linear-gradient(180deg,#1c0606,#2c0a0a);
+    border:2px solid rgba(253,230,138,.55);
+    box-shadow:inset 0 0 35px rgba(0,0,0,.85), 0 0 22px rgba(245,158,11,.22), inset 0 0 0 1px rgba(120,53,12,.8); }
   #reels { display:block; width:100%; }
   #winOverlay { position:absolute; inset:0; pointer-events:none; }
 
@@ -58,6 +77,13 @@
   .bagSlot.charged .bagIcon { filter:drop-shadow(0 0 8px rgba(253,230,138,.7)); }
   .bagSlot.hot .bagIcon { animation:bagThrob .6s ease infinite; }
   @keyframes bagThrob { 0%,100%{transform:scale(1) rotate(-2deg)} 50%{transform:scale(1.15) rotate(2deg)} }
+  .bagSlot.bursting .bagIcon { animation:bagBurstAnim 1.1s ease-out; }
+  @keyframes bagBurstAnim {
+    0%   { transform:scale(1);    filter:drop-shadow(0 0 8px rgba(253,230,138,.7)); }
+    25%  { transform:scale(1.75); filter:drop-shadow(0 0 34px rgba(253,230,138,1)) sepia(1) saturate(4) hue-rotate(-12deg) brightness(1.5); }
+    55%  { transform:scale(1.35); filter:drop-shadow(0 0 24px rgba(253,230,138,.95)) sepia(1) saturate(3) hue-rotate(-10deg) brightness(1.3); }
+    100% { transform:scale(1);    filter:drop-shadow(0 0 8px rgba(253,230,138,.7)); }
+  }
   .spark { position:absolute; pointer-events:none; font-size:12px; animation:sparkFly 1s ease-out forwards; }
   @keyframes sparkFly { 0%{opacity:1;transform:translate(0,0) scale(1)} 100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)} }
 
@@ -243,8 +269,8 @@ const SYMBOLS = {
 const BASE_PAYOUTS = {
   fish:[4,10,25], rabbit:[6,15,40], tiger:[10,25,60], dragon:[15,40,100], panda:[20,60,200]
 };
-let PAYTABLE_K = 0.069549; // tuned by Monte Carlo simulation to hit 98% RTP
-let BONUS_SCALE = 0.068137; // scales number-payout + pick prizes (tuned with PAYTABLE_K)
+let PAYTABLE_K = 0.063933; // tuned by Monte Carlo simulation to hit 98% RTP
+let BONUS_SCALE = 0.041994; // scales number-payout + pick prizes (tuned with PAYTABLE_K)
 function PAYOUTS_of(sym) { return BASE_PAYOUTS[sym].map(m => m * PAYTABLE_K); }
 
 const BETS = [8, 18, 38, 68, 88];
@@ -270,6 +296,7 @@ const S = {
   spinning: false,
   freeSpins: 0,
   freeSpinMode: null,
+  bonusQueue: [],
   bagCharge: { green:0, red:0, purple:0 },
   spinsSinceBag: 0,
   spinsSinceBurst: 0,
@@ -476,18 +503,26 @@ const BGM = {
     const o = c.createOscillator(); o.type = "sine"; o.frequency.value = freq;
     const g = c.createGain();
     g.gain.setValueAtTime(0, when);
-    g.gain.linearRampToValueAtTime(0.028, when + 0.04);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.22);
+    g.gain.linearRampToValueAtTime(0.042, when + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.24);
     o.connect(g); g.connect(AudioFX.bgmGain);
-    o.start(when); o.stop(when + 0.26);
-    // soft sub octave
+    o.start(when); o.stop(when + 0.28);
+    // warm sub octave
     const o2 = c.createOscillator(); o2.type = "sine"; o2.frequency.value = freq/2;
     const g2 = c.createGain();
     g2.gain.setValueAtTime(0, when);
-    g2.gain.linearRampToValueAtTime(0.012, when + 0.05);
-    g2.gain.exponentialRampToValueAtTime(0.0001, when + 0.24);
+    g2.gain.linearRampToValueAtTime(0.020, when + 0.05);
+    g2.gain.exponentialRampToValueAtTime(0.0001, when + 0.26);
     o2.connect(g2); g2.connect(AudioFX.bgmGain);
-    o2.start(when); o2.stop(when + 0.28);
+    o2.start(when); o2.stop(when + 0.30);
+    // soft fifth harmonic for a richer, luxurious pad
+    const o3 = c.createOscillator(); o3.type = "triangle"; o3.frequency.value = freq*1.5;
+    const g3 = c.createGain();
+    g3.gain.setValueAtTime(0, when);
+    g3.gain.linearRampToValueAtTime(0.010, when + 0.06);
+    g3.gain.exponentialRampToValueAtTime(0.0001, when + 0.22);
+    o3.connect(g3); g3.connect(AudioFX.bgmGain);
+    o3.start(when); o3.stop(when + 0.26);
   },
   stop() { this.playing = false; if (this.timer) clearTimeout(this.timer); },
   duck(on) { if (AudioFX.bgmGain) AudioFX.bgmGain.gain.setTargetAtTime(on ? 0.15 : 1.0, AudioFX.ctx.currentTime, 0.2); }
@@ -624,28 +659,75 @@ function shiftColor(hex, amt) {
   return `rgb(${r},${g},${b})`;
 }
 
+// rich tile background per animal symbol (casino-machine style variety)
+const TILE_BG = {
+  fish:   ["#155e75", "#0c3b4a"],
+  rabbit: ["#6d28d9", "#3b1d5e"],
+  tiger:  ["#c2410c", "#5e1d0e"],
+  dragon: ["#15803d", "#0e4a2a"],
+  panda:  ["#a16207", "#4a3a0e"]
+};
+
+// ornate gold frame with corner studs (drawn over a symbol tile)
+function drawOrnateFrame(c2, x, y, w, h) {
+  const pad = w * 0.05;
+  const rx = x + pad, ry = y + pad, rw = w - 2*pad, rh = h - 2*pad;
+  const fg = c2.createLinearGradient(x, y, x+w, y+h);
+  fg.addColorStop(0, "#fde68a"); fg.addColorStop(0.5, "#b45309"); fg.addColorStop(1, "#fde68a");
+  c2.strokeStyle = fg; c2.lineWidth = Math.max(2, w*0.035);
+  roundRect(c2, rx, ry, rw, rh, w*0.12); c2.stroke();
+  c2.strokeStyle = "rgba(60,20,5,.9)"; c2.lineWidth = Math.max(1, w*0.015);
+  roundRect(c2, rx + w*0.035, ry + w*0.035, rw - w*0.07, rh - w*0.07, w*0.1); c2.stroke();
+  c2.fillStyle = "#fde68a";
+  const cd = w*0.07;
+  for (const [dx,dy] of [[cd,cd],[rw-cd,cd],[cd,rh-cd],[rw-cd,rh-cd]]) {
+    c2.beginPath(); c2.arc(rx+dx, ry+dy, w*0.02, 0, Math.PI*2); c2.fill();
+  }
+}
+
 function drawSymbol(c2, id, x, y, w, h) {
   const s = SYMBOLS[id];
   const cx = x + w/2, cy = y + h/2;
+  const pad = w * 0.05;
   if (s.type === "normal") {
-    c2.font = `${h*0.62}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;
+    const bg = TILE_BG[id] || ["#5e1515", "#3a0d0d"];
+    const g = c2.createLinearGradient(x, y, x+w, y+h);
+    g.addColorStop(0, bg[0]); g.addColorStop(1, bg[1]);
+    c2.fillStyle = g;
+    roundRect(c2, x+pad, y+pad, w-2*pad, h-2*pad, w*0.12); c2.fill();
+    const vg = c2.createRadialGradient(cx, cy, w*0.05, cx, cy, w*0.55);
+    vg.addColorStop(0, "rgba(255,255,255,.10)"); vg.addColorStop(1, "rgba(0,0,0,.42)");
+    c2.fillStyle = vg;
+    roundRect(c2, x+pad, y+pad, w-2*pad, h-2*pad, w*0.12); c2.fill();
+    drawOrnateFrame(c2, x, y, w, h);
+    c2.save();
+    c2.shadowColor = "rgba(253,230,138,.55)"; c2.shadowBlur = w*0.14;
+    c2.strokeStyle = "rgba(253,230,138,.45)"; c2.lineWidth = Math.max(1, w*0.02);
+    c2.beginPath(); c2.arc(cx, cy, w*0.30, 0, Math.PI*2); c2.stroke();
+    c2.restore();
+    c2.save();
+    c2.shadowColor = "rgba(253,230,138,.5)"; c2.shadowBlur = w*0.1;
+    c2.font = `${h*0.48}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;
     c2.textAlign = "center"; c2.textBaseline = "middle";
     c2.fillText(s.emoji, cx, cy + h*0.02);
+    c2.restore();
   } else if (s.type === "number") {
-    const pad = w*0.09;
+    const npad = w*0.07;
     const g = c2.createLinearGradient(x, y, x+w, y+h);
-    g.addColorStop(0, "#fde68a"); g.addColorStop(0.5, "#f59e0b"); g.addColorStop(1, "#b45309");
+    g.addColorStop(0, "#fde68a"); g.addColorStop(0.5, "#f59e0b"); g.addColorStop(1, "#92400e");
     c2.fillStyle = g;
-    roundRect(c2, x+pad, y+pad, w-2*pad, h-2*pad, w*0.14); c2.fill();
-    c2.strokeStyle = "rgba(255,255,255,.65)"; c2.lineWidth = 2; c2.stroke();
+    roundRect(c2, x+npad, y+npad, w-2*npad, h-2*npad, w*0.13); c2.fill();
+    c2.fillStyle = "rgba(127,29,29,.28)";
+    roundRect(c2, x+npad*1.7, y+npad*1.7, w-2*npad*1.7, h-2*npad*1.7, w*0.1); c2.fill();
+    drawOrnateFrame(c2, x, y, w, h);
     const txt = String(s.value);
-    const fs = h * (txt.length<=2 ? 0.42 : 0.33);
+    const fs = h * (txt.length<=2 ? 0.40 : 0.30);
     c2.font = `900 ${fs}px -apple-system,sans-serif`;
     c2.textAlign = "center"; c2.textBaseline = "middle";
     c2.fillStyle = "#7f1d1d";
     c2.fillText(txt, cx, cy + h*0.02);
   } else if (s.type === "bag") {
-    drawBagShape(c2, BAG_COLORS[s.color], cx, cy, Math.min(w,h)*0.78, 2);
+    drawBagShape(c2, BAG_COLORS[s.color], cx, cy, Math.min(w,h)*0.72, 2);
   }
 }
 
@@ -678,6 +760,13 @@ function drawAllReels() {
       }
     }
     ctx.restore();
+    // ornate gold frame around each reel column
+    const fg = ctx.createLinearGradient(x, y0, x+cellW, y0);
+    fg.addColorStop(0, "rgba(253,230,138,.85)"); fg.addColorStop(0.5, "rgba(180,83,9,.9)"); fg.addColorStop(1, "rgba(253,230,138,.85)");
+    ctx.strokeStyle = fg; ctx.lineWidth = Math.max(2, cellW*0.03);
+    roundRect(ctx, x, y0, cellW, cellH*ROWS + gap*2, 8); ctx.stroke();
+    ctx.strokeStyle = "rgba(60,20,5,.85)"; ctx.lineWidth = Math.max(1, cellW*0.012);
+    roundRect(ctx, x + cellW*0.02, y0 + cellW*0.02, cellW - cellW*0.04, cellH*ROWS + gap*2 - cellW*0.04, 7); ctx.stroke();
   }
   ctx.restore();
 }
@@ -877,22 +966,76 @@ function onReelsStopped() {
     showWin(totalWin, bet);
   }
 
-  // decide next event
-  const fullBag = ["green","red","purple"].find(c => false); // bags no longer use a fixed 6
-  if (burstColor) {
-    setTimeout(() => activateBag(burstColor), 500);
-  } else if (burst) {
-    setTimeout(() => {
-      toast("数字爆发！福袋引爆");
-      activateBag(mostChargedBag());
-    }, 500);
+  // decide next event — a burst randomly activates 1-3 fortune bags at once
+  if (burstColor || burst) {
+    if (burst) toast("数字爆发！福袋引爆");
+    const n = rollBagCount();
+    const primary = burstColor || mostChargedBag();
+    const colors = selectBurstBags(n, primary);
+    setTimeout(() => triggerBagBursts(colors), 500);
   } else if (S.freeSpins > 0) {
     setTimeout(() => { if (S.freeSpins > 0) doSpin(); }, 900);
   } else {
+    // free spins finished — run any queued bonuses, otherwise reset
+    if (S.bonusQueue.length > 0) {
+      processBonusQueue();
+    } else {
+      S.freeSpinMode = null;
+      S.spinning = false;
+      updateSpinBtn();
+    }
+  }
+}
+
+// how many bags burst at once: 1 (60%), 2 (30%), 3 (10%)
+function rollBagCount() {
+  const r = rand();
+  if (r < 0.6) return 1;
+  if (r < 0.9) return 2;
+  return 3;
+}
+// pick n bags including the primary one
+function selectBurstBags(n, primary) {
+  const all = ["green","red","purple"];
+  const selected = new Set();
+  if (primary) selected.add(primary);
+  let guard = 0;
+  while (selected.size < n && guard++ < 20) selected.add(all[Math.floor(rand()*3)]);
+  return [...selected];
+}
+// animate all chosen bags bursting (gold + enlarge), then queue their bonus games
+function triggerBagBursts(colors) {
+  for (const c of colors) {
+    const slot = document.querySelector(`.bagSlot[data-color="${c}"]`);
+    if (slot) {
+      slot.classList.remove("bursting");
+      void slot.offsetWidth; // restart the CSS animation
+      slot.classList.add("bursting");
+      setTimeout(() => slot.classList.remove("bursting"), 1200);
+    }
+    S.bagCharge[c] = 0;
+  }
+  updateBagMeters();
+  AudioFX.bagBurst();
+  playBonusFanfare();
+  spawnSparkles(canvasW*0.5, canvasH*0.5, 30 + colors.length*15, "#fde68a");
+  if (colors.length > 1) toast(`${colors.length} 个福袋同时引爆！`);
+  S.bonusQueue.push(...colors);
+  // if not mid-free-spin, start processing the queue now
+  if (S.freeSpins === 0 && !S.spinning) setTimeout(() => processBonusQueue(), 900);
+}
+// run the next queued bonus game; reset when the queue is empty
+function processBonusQueue() {
+  if (S.bonusQueue.length === 0) {
     S.freeSpinMode = null;
     S.spinning = false;
     updateSpinBtn();
+    return;
   }
+  const color = S.bonusQueue.shift();
+  if (color === "green") startFreeSpins("green");
+  else if (color === "red") startFreeSpins("red");
+  else startPickGame();
 }
 
 function mostChargedBag() {
@@ -982,7 +1125,11 @@ function startPickGame() {
           $("pickOverlay").classList.remove("show");
           showWin(total, bet);
           S.freeSpinMode = null;
-          updateSpinBtn();
+          if (S.bonusQueue.length > 0) {
+            setTimeout(() => processBonusQueue(), 800);
+          } else {
+            updateSpinBtn();
+          }
         };
       }
     });
@@ -992,20 +1139,45 @@ function startPickGame() {
 }
 
 // golden sparkling bag SVG (for pick game + bag meters)
+// realistic Chinese fortune bag (福袋): tassels, gathered top, fabric folds, gold cord, 福 medallion
 function bagSVG(color, charge) {
-  const scale = 1 + charge * 0.08;
-  const glow = `drop-shadow(0 0 ${6+charge*3}px rgba(253,230,138,.8))`;
-  const gid = "bg" + color.replace("#", ""); // unique gradient id per color (avoids id collision)
-  return `<svg viewBox="0 0 100 110" width="100%" height="100%" style="transform:scale(${scale});filter:${glow};transition:transform .35s,filter .35s">
-    <defs><radialGradient id="${gid}" cx="35%" cy="30%" r="80%">
-      <stop offset="0%" stop-color="${lighten(color,60)}"/><stop offset="70%" stop-color="${color}"/><stop offset="100%" stop-color="${darken(color,30)}"/>
-    </radialGradient></defs>
-    <path d="M50 22 C30 22 20 40 20 60 C20 84 33 97 50 97 C67 97 80 84 80 60 C80 40 70 22 50 22 Z" fill="url(#${gid})" stroke="#fde68a" stroke-width="2.5"/>
-    <path d="M37 24 L50 12 L63 24 L56 31 L44 31 Z" fill="${darken(color,40)}"/>
-    <rect x="40" y="27" width="20" height="6" rx="3" fill="#fde68a"/>
-    <text x="50" y="68" text-anchor="middle" font-size="26" font-weight="900" fill="#fde68a">福</text>
-    <text x="22" y="30" font-size="12" fill="#fde68a">✦</text>
-    <text x="74" y="42" font-size="10" fill="#fde68a">✦</text>
+  const scale = 1 + charge * 0.07;
+  const glow = charge > 0
+    ? `drop-shadow(0 0 ${7+charge*3}px rgba(253,230,138,.9))`
+    : `drop-shadow(0 0 4px rgba(253,230,138,.45))`;
+  const gid = "bag" + color.replace("#", "");
+  const dark = darken(color, 55);
+  const light = lighten(color, 55);
+  const sparks = charge > 0
+    ? `<text x="14" y="48" font-size="12" fill="#fde68a">✦</text><text x="80" y="62" font-size="9" fill="#fde68a">✦</text><text x="20" y="98" font-size="8" fill="#fde68a">✦</text><text x="76" y="100" font-size="10" fill="#fde68a">✦</text>`
+    : "";
+  return `<svg viewBox="0 0 100 122" width="100%" height="100%" style="transform:scale(${scale});filter:${glow};transition:transform .35s,filter .35s">
+    <defs>
+      <radialGradient id="${gid}b" cx="38%" cy="33%" r="78%">
+        <stop offset="0%" stop-color="${light}"/><stop offset="58%" stop-color="${color}"/><stop offset="100%" stop-color="${dark}"/>
+      </radialGradient>
+      <linearGradient id="${gid}g" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fde68a"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/>
+      </linearGradient>
+    </defs>
+    <!-- tassels -->
+    <path d="M42 24 L37 9 M50 24 L50 6 M58 24 L63 9" stroke="url(#${gid}g)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    <circle cx="37" cy="8" r="2.6" fill="#fde68a"/><circle cx="50" cy="5" r="2.6" fill="#fde68a"/><circle cx="63" cy="8" r="2.6" fill="#fde68a"/>
+    <!-- gathered knot -->
+    <path d="M36 32 Q50 21 64 32 L59 42 Q50 35 41 42 Z" fill="${dark}"/>
+    <!-- pouch body -->
+    <path d="M50 34 C28 34 20 52 20 72 C20 98 33 114 50 114 C67 114 80 98 80 72 C80 52 72 34 50 34 Z" fill="url(#${gid}b)" stroke="url(#${gid}g)" stroke-width="2.5"/>
+    <!-- fabric folds -->
+    <path d="M31 58 Q50 66 69 58" stroke="${dark}" stroke-width="1.6" fill="none" opacity=".55"/>
+    <path d="M27 82 Q50 92 73 82" stroke="${dark}" stroke-width="1.6" fill="none" opacity=".55"/>
+    <!-- gold drawstring cord + bead -->
+    <path d="M37 36 Q50 28 63 36" stroke="url(#${gid}g)" stroke-width="3" fill="none"/>
+    <circle cx="50" cy="32" r="3.6" fill="url(#${gid}g)"/>
+    <!-- 福 medallion -->
+    <circle cx="50" cy="76" r="17" fill="url(#${gid}g)" opacity=".95"/>
+    <circle cx="50" cy="76" r="17" fill="none" stroke="#fff7d6" stroke-width="1" opacity=".7"/>
+    <text x="50" y="76" text-anchor="middle" dominant-baseline="central" font-size="20" font-weight="900" fill="#7f1d1d">福</text>
+    ${sparks}
   </svg>`;
 }
 

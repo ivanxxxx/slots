@@ -1,8 +1,18 @@
-# 發福袋 v2 — Lucky Fortune Slots
+# 發福袋 v3 — Lucky Fortune Slots
 
-**金箔福袋隨機引爆 · 熊貓護體 · 硬幣落地聲 · 98% 回報率**
+**金碧輝煌賭場機台風格 · 真實福袋 · 金色爆burst · 1-3 福袋同時激活 · 98% 回報率**
 
 🎰 **Play:** https://ivanxxxx.github.io/slots/
+
+## v3 changes (luxury overhaul, per user's casino-machine photos)
+
+- **Luxurious casino-floor visuals**: ornate gold frames around every reel column and symbol tile, rich red/gold background with a gold lattice pattern, teal LED under-glow, layered gold machine bezel.
+- **Ornate symbol tiles**: each animal symbol now sits in an engraved gold-framed tile with a rich colored background, gold medallion ring and glow (like the jade/gold symbols on a real machine).
+- **Realistic fortune-bag icons**: the three bags are now detailed 福袋 — tassels, gathered knot, fabric folds, gold drawstring cord with bead, and a gold 福 medallion.
+- **Golden burst animation**: when a bag bursts it turns gold and swells (CSS `bagBurstAnim`: scale 1→1.75 + sepia/gold filter).
+- **1-3 bags activate at once**: a burst randomly activates 1 (60%) / 2 (30%) / 3 (10%) fortune bags simultaneously; their bonus games run in sequence via a queue.
+- **Richer background music**: louder, warmer pentatonic loop (melody + sub-octave + fifth harmonic).
+- **RTP re-tuned to 98%** for the new multi-bag economy (Monte Carlo, 1.5M spins, verified 98.19%).
 
 ## What is it?
 

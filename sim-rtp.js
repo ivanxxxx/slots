@@ -69,7 +69,10 @@ const sim = `
       }
       const numCount = countNumbers(grid);
       const bonusColor = burstColor || (numCount >= 6 ? mostChargedBag() : null);
-      if (bonusColor && depth < 3) simulateBonus(bonusColor, depth + 1, C);
+      if (bonusColor && depth < 3) {
+        const n = rollBagCount();
+        for (const c of selectBurstBags(n, bonusColor)) simulateBonus(c, depth + 1, C);
+      }
     }
   }
   function simulateBonus(color, depth, C) {
@@ -98,7 +101,11 @@ const sim = `
       const numCount = countNumbers(grid);
       const burst = numCount >= 6;
       const bonusColor = burstColor || (burst ? mostChargedBag() : null);
-      if (bonusColor) { triggers++; simulateBonus(bonusColor, 1, C); }
+      if (bonusColor) {
+        triggers++;
+        const n = rollBagCount();
+        for (const c of selectBurstBags(n, bonusColor)) simulateBonus(c, 1, C);
+      }
     }
     const baseRTP = C.base/totalBet, greenRTP = C.greenPay/totalBet, redPayRTP = C.redPay/totalBet;
     const redNumRTP = C.redNum/totalBet, purpleRTP = C.purple/totalBet;
