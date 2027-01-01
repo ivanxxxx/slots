@@ -2319,17 +2319,17 @@ async function refreshUserList() {
     info.className = "admin-user-info";
     const nm = document.createElement("b"); nm.textContent = u.name;
     const rl = document.createElement("span"); rl.className = "admin-role" + (u.role === "admin" ? " admin" : ""); rl.textContent = u.role === "admin" ? "管理员" : "玩家";
-    const bl = document.createElement("span"); bl.className = "admin-bal"; bl.textContent = u.balance != null ? ("余额 " + fmtDisplay(u.balance)) : "（无存档）";
+    const bl = document.createElement("span"); bl.className = "admin-bal"; bl.textContent = u.balance != null ? ("余额 " + formatNum(u.balance) + " 积分（= " + formatNum(ptsToYuan(u.balance)) + " 元）") : "（无存档）";
     info.appendChild(nm); info.appendChild(rl); info.appendChild(bl);
     const acts = document.createElement("div");
     acts.className = "admin-user-acts";
-    const balIn = document.createElement("input"); balIn.type = "number"; balIn.placeholder = "新余额"; balIn.className = "admin-bal-in";
+    const balIn = document.createElement("input"); balIn.type = "number"; balIn.placeholder = "新余额（积分）"; balIn.className = "admin-bal-in";
     const balBtn = document.createElement("button"); balBtn.textContent = "改余额";
     balBtn.addEventListener("click", async () => {
       const v = parseInt(balIn.value, 10);
       if (isNaN(v) || v < 0) { adminMsg("请输入有效余额", false); return; }
       const r = await apiRequest('/api/admin/users/' + encodeURIComponent(u.name) + '/balance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ balance: v }) });
-      adminMsg(r.data.ok ? ("已设定 " + u.name + " 余额（玩家下次载入生效）") : (r.data.error || "失败"), r.data.ok);
+      adminMsg(r.data.ok ? ("已设定 " + u.name + " 余额为 " + formatNum(v) + " 积分（= " + formatNum(ptsToYuan(v)) + " 元）" + (r.data.applied === "immediate" ? "，已即时生效" : "，玩家下次载入生效")) : (r.data.error || "失败"), r.data.ok);
       refreshUserList();
     });
     const pwIn = document.createElement("input"); pwIn.type = "password"; pwIn.placeholder = "新密码"; pwIn.className = "admin-pw-in";
