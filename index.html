@@ -2082,6 +2082,7 @@ let _saveTimer = null;
 let _saveLoaded = false;   // 存档载入完成前禁止保存（防止用初始余额盖掉真正存档）
 let _dirtySeq = 0;         // 每次改动递增；保存成功时只有序号冇变先清 dirty 旗（防止保存期间嘅新改动被误清）
 let _saveInFlight = false; // 一次只有一个保存请求喺度，避免并发保存顺序错乱
+let _savePromise = null;   // 进行紧嘅 fetch 保存 promise；beaconSave 会链喺佢后面，避免 beacon 早过旧 fetch 到达而被盖掉
 const DAILY_BONUS_POINTS = 10000;   // 每日奖励 1,000 元 = 10,000 积分（显示用；实际由服务端权威派发）
 
 function todayStr() {
@@ -2193,18 +2194,20 @@ function applySaveData(data) {
 function saveGame() {
   if (!isLoggedIn()) return Promise.resolve(false);
   if (!_saveLoaded) return Promise.resolve(false);   // 存档未载入：唔好保存（避免用初始余额盖掉服务器存档）
-  if (_saveInFlight) return Promise.resolve(false);  // 已有保存在进行紧，等佢完成先再存
+  if (_saveInFlight) return _savePromise || Promise.resolve(false);  // 已有保存在进行紧：回传佢嘅 promise（俾 beaconSave 链住）
   const seq = _dirtySeq;
   const obj = buildSaveObj();
   _saveInFlight = true;
-  return apiSaveGame(obj)
+  _savePromise = apiSaveGame(obj)
     .then(ok => {
       _saveInFlight = false;
+      _savePromise = null;
       // 只有保存成功、而且保存期间冇新改动，先清 dirty 旗
       if (ok && _dirtySeq === seq) _saveDirty = false;
       return ok;
     })
-    .catch(() => { _saveInFlight = false; return false; });
+    .catch(() => { _saveInFlight = false; _savePromise = null; return false; });
+  return _savePromise;
     // 失败时 _saveDirty 保持 true → 每 2 秒嘅后备 interval 会自动重试，唔会再静默丢失进度
 }
 function markDirty() {
@@ -2214,11 +2217,30 @@ function markDirty() {
   if (_saveTimer) clearTimeout(_saveTimer);
   _saveTimer = setTimeout(() => { _saveTimer = null; if (_saveDirty) saveGame(); }, 250);
 }
-// 自动保存：debounce 250ms＋每 2 秒后备＋切后台／关页／刷新（pagehide 喺 mobile 最可靠）时
+// sendBeacon：浏览器保证喺页面 unload／冻结时仍然送达（比 fetch 可靠，fetch 可能俾浏览器取消）。
+// 用喺切后台／关页／冻结事件。Fire-and-forget，唔清 dirty 旗（页面若复活，interval 会再存，幂等无害）。
+function beaconSave() {
+  if (!isLoggedIn() || !_saveLoaded) return;
+  const send = () => {
+    try {
+      const obj = buildSaveObj();
+      const blob = new Blob([JSON.stringify({ save: obj })], { type: "application/json" });
+      if (navigator.sendBeacon) navigator.sendBeacon("/api/save", blob);
+    } catch (_) {}
+  };
+  // 若有一个 fetch 保存进行紧，等佢完成（成功或失败）先送 beacon，
+  // 避免 beacon（新状态）早过旧 fetch 到达、俾旧状态盖掉
+  if (_savePromise) _savePromise.then(send, send);
+  else send();
+}
+// 自动保存：debounce 250ms＋每 2 秒后备（呢啲行 fetch，成功先清旗＋失败自动重试）
 setInterval(() => { if (_saveDirty) saveGame(); }, 2000);
-window.addEventListener("beforeunload", () => { if (_saveDirty) saveGame(); });
-window.addEventListener("pagehide", () => { if (_saveDirty) saveGame(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden && _saveDirty) saveGame(); });
+// 切后台／关页／冻结：用 sendBeacon（浏览器保证送达）。手机嚟电、切 app、锁屏、杀 app 都靠呢啲事件兜底。
+window.addEventListener("beforeunload", () => { if (_saveDirty) beaconSave(); });
+window.addEventListener("pagehide", () => { if (_saveDirty) beaconSave(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && _saveDirty) beaconSave(); });
+window.addEventListener("freeze", () => { if (_saveDirty) beaconSave(); });   // Page Lifecycle：Android 切 app 冻结页时触发
+window.__forceSaveBeacon = beaconSave;   // 俾 APK 原生 onPause() 呼叫（WebView 入面 visibilitychange 未必可靠）
 
 // ---------- 每日奖励（服务端权威，防改本地时间作弊） ----------
 async function checkDailyBonus() {
