@@ -1,6 +1,6 @@
-/* 發福袋 service worker — network-first（在線一定拿最新版，離線先食快取） */
-const CACHE = "slots-v2";
-const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./og-image.png"];
+/* 幸运福袋 service worker — network-first（在線一定拿最新版，離線先食快取） */
+const CACHE = "slots-v3";
+const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
