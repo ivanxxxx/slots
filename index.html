@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#3a0a12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="發袋 FU DAI — 熊貓主題豪华老虎机。三色福袋引爆 mini/minor/major 累積獎金，集字母拼詞，鎖格集數字。">
-<meta property="og:title" content="發袋 FU DAI — Lucky Fortune Slots">
+<meta name="description" content="幸运福袋 — 熊貓主題豪华老虎机。三色福袋引爆 mini/minor/major 累積獎金，集字母拼詞，鎖格集數字。">
+<meta property="og:title" content="幸运福袋 — Lucky Fortune Slots">
 <meta property="og:description" content="熊貓護體 · 三色福袋 · 累積獎金 · 集字母拼詞 · 鎖格集數字">
 <meta property="og:image" content="og-image.png">
-<title>發袋 FU DAI — Lucky Fortune Slots</title>
+<title>幸运福袋 — Lucky Fortune Slots</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -291,13 +291,67 @@
   #loginModal .lm-danger { background:linear-gradient(135deg,#f87171,#ef4444); color:#fff; }
   #loginModal .lm-btns button:not(.lm-primary):not(.lm-danger) { background:rgba(255,255,255,.12); color:#e9d5ff; }
   #loginModal .lm-note { font-size:10px; color:rgba(233,213,255,.55); margin-top:10px; line-height:1.4; }
+  #loginPassInput { width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px;
+    border:1.5px solid rgba(253,230,138,.4); background:rgba(0,0,0,.4); color:#fde68a;
+    font-size:15px; font-weight:700; text-align:center; outline:none; }
+  #loginPassInput:focus { border-color:rgba(253,230,138,.8); }
+  .lm-error { font-size:12px; color:#f87171; min-height:16px; margin:6px 0 2px; font-weight:700; }
+  #loginModal .lm-admin { background:linear-gradient(135deg,#60a5fa,#3b82f6); color:#fff; }
+
+  /* ---- 模式选择 modal ---- */
+  #modeSelectOverlay { position:fixed; inset:0; z-index:61; display:none; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.7); backdrop-filter:blur(3px); }
+  #modeSelectOverlay.show { display:flex; }
+  #modeSelectModal { width:min(340px, 90vw); background:linear-gradient(160deg,#2a0a10,#1a0508);
+    border:1.5px solid rgba(253,230,138,.5); border-radius:16px; padding:22px 18px 18px;
+    box-shadow:0 20px 60px rgba(0,0,0,.8); text-align:center; }
+  #modeSelectModal .ms-title { font-size:19px; font-weight:900; color:#fde68a; letter-spacing:2px; margin-bottom:6px; }
+  #modeSelectModal .ms-sub { font-size:12px; color:rgba(233,213,255,.7); margin-bottom:16px; }
+  #modeSelectModal .ms-btns { display:flex; flex-direction:column; gap:12px; }
+  #modeSelectModal .ms-btns button { padding:14px 0; border:none; border-radius:12px; font-size:16px;
+    font-weight:900; cursor:pointer; letter-spacing:1px; }
+  #modeHappyBtn { background:linear-gradient(135deg,#4ade80,#22c55e); color:#052e16; }
+  #modeCasinoBtn { background:linear-gradient(135deg,#fbbf24,#ef4444); color:#3a0d0d; }
+  #modeSelectModal .ms-note { font-size:10px; color:rgba(233,213,255,.5); margin-top:14px; line-height:1.5; }
+
+  /* ---- 管理员页面 ---- */
+  #adminOverlay { position:fixed; inset:0; z-index:62; display:none; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.75); backdrop-filter:blur(3px); }
+  #adminOverlay.show { display:flex; }
+  #adminModal { width:min(560px, 94vw); max-height:86vh; overflow-y:auto; background:linear-gradient(160deg,#1e1030,#120818);
+    border:1.5px solid rgba(96,165,250,.5); border-radius:16px; padding:18px;
+    box-shadow:0 20px 60px rgba(0,0,0,.8); }
+  #adminModal .ad-title { font-size:17px; font-weight:900; color:#93c5fd; letter-spacing:1px; margin-bottom:12px; text-align:center; }
+  #adminUserList { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
+  .admin-user { display:flex; flex-direction:column; gap:6px; padding:10px; border-radius:10px;
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); }
+  .admin-user-info { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; color:#e9d5ff; }
+  .admin-user-info b { color:#fde68a; font-size:14px; }
+  .admin-role { font-size:10px; padding:2px 8px; border-radius:99px; background:rgba(255,255,255,.15); color:#cbd5e1; }
+  .admin-role.admin { background:rgba(96,165,250,.3); color:#93c5fd; }
+  .admin-bal { font-size:11px; color:#86efac; }
+  .admin-user-acts { display:flex; gap:6px; flex-wrap:wrap; }
+  .admin-user-acts input { flex:1; min-width:90px; padding:6px 8px; border-radius:8px; font-size:12px;
+    border:1px solid rgba(255,255,255,.2); background:rgba(0,0,0,.4); color:#fde68a; outline:none; }
+  .admin-user-acts button { padding:6px 10px; border:none; border-radius:8px; font-size:12px; font-weight:700;
+    cursor:pointer; background:rgba(255,255,255,.15); color:#e9d5ff; }
+  .admin-user-acts .admin-del { background:rgba(248,113,113,.25); color:#fca5a5; }
+  #adminAddForm { display:flex; gap:6px; flex-wrap:wrap; padding:10px; border-radius:10px;
+    background:rgba(96,165,250,.08); border:1px solid rgba(96,165,250,.25); margin-bottom:10px; }
+  #adminAddForm input, #adminAddForm select { flex:1; min-width:100px; padding:7px 9px; border-radius:8px; font-size:12px;
+    border:1px solid rgba(255,255,255,.2); background:rgba(0,0,0,.4); color:#fde68a; outline:none; }
+  #adminAddForm button { padding:7px 12px; border:none; border-radius:8px; font-size:12px; font-weight:800;
+    cursor:pointer; background:linear-gradient(135deg,#60a5fa,#3b82f6); color:#fff; }
+  #adminMsg { font-size:12px; min-height:16px; margin-bottom:8px; font-weight:700; color:#86efac; text-align:center; }
+  #adminCloseBtn { width:100%; padding:10px 0; border:none; border-radius:10px; font-size:14px; font-weight:800;
+    cursor:pointer; background:rgba(255,255,255,.12); color:#e9d5ff; }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="topper">
     <div class="topper-panda">🐼</div>
-    <div class="topper-title">福袋<small>LUCKY FORTUNE</small></div>
+    <div class="topper-title">幸运福袋<small>LUCKY FORTUNE</small></div>
   </div>
 
   <div id="topbar">
@@ -352,21 +406,56 @@
     <div id="loginModal">
       <div class="lm-title">👤 用户系统</div>
       <div id="loginLoggedOut">
-        <div class="lm-hint">登入以保存进度＋<b>每日 0 点派 1,000 元</b></div>
+        <div class="lm-hint">登入先可以开始游戏 · 进度统一服务端保存＋<b>每日 0 点派 1,000 元</b></div>
         <input id="loginNameInput" type="text" placeholder="用户名" maxlength="20" autocomplete="off">
+        <input id="loginPassInput" type="password" placeholder="密码" maxlength="64" autocomplete="current-password" style="margin-top:8px">
+        <div id="loginError" class="lm-error"></div>
         <div class="lm-btns">
           <button id="loginDoBtn" class="lm-primary">登入</button>
           <button id="loginCancelBtn">取消</button>
         </div>
-        <div class="lm-note">进度保存喺呢个浏览器（本地）。换机同步需要云端账户。</div>
+        <div class="lm-note">进度保存喺服务器，任何装置登入都跟住你嘅进度。</div>
       </div>
       <div id="loginLoggedIn" style="display:none">
         <div class="lm-hint">已登入：<b id="loginCurrentName"></b></div>
         <div class="lm-btns">
+          <button id="adminBtn" class="lm-admin" style="display:none">⚙ 用户管理</button>
           <button id="loginLogoutBtn" class="lm-danger">登出</button>
           <button id="loginCancelBtn2">取消</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 模式选择：开心版／赌场版 -->
+  <div id="modeSelectOverlay">
+    <div id="modeSelectModal">
+      <div class="ms-title">🧧 幸运福袋</div>
+      <div class="ms-sub">拣一个版本开始游戏</div>
+      <div class="ms-btns">
+        <button id="modeHappyBtn">😄 开心版</button>
+        <button id="modeCasinoBtn">🎰 赌场版</button>
+      </div>
+      <div class="ms-note">开心版：回报率高，玩得轻松。<br>赌场版：接近真实赌场 RTP（约 98%），累积 Jackpot。</div>
+    </div>
+  </div>
+
+  <!-- 管理员页面 -->
+  <div id="adminOverlay">
+    <div id="adminModal">
+      <div class="ad-title">⚙ 用户管理</div>
+      <div id="adminMsg"></div>
+      <div id="adminUserList"></div>
+      <div id="adminAddForm">
+        <input id="adminNewName" type="text" placeholder="新用户名" maxlength="20" autocomplete="off">
+        <input id="adminNewPass" type="password" placeholder="密码（至少 6 位）" maxlength="64" autocomplete="new-password">
+        <select id="adminNewRole">
+          <option value="player">玩家</option>
+          <option value="admin">管理员</option>
+        </select>
+        <button id="adminAddBtn" type="button">➕ 新增</button>
+      </div>
+      <button id="adminCloseBtn" type="button">关闭</button>
     </div>
   </div>
 
@@ -396,7 +485,7 @@
 <script>
 "use strict";
 /* ============================================================
-   發袋 FU DAI — Lucky Fortune Slots (v4)
+   幸运福袋 — Lucky Fortune Slots (v7.13)
    Panda-themed luxury slot. 3 fortune bags -> mini/minor/major
    progressive jackpots. Red bag = letter-collection word game,
    green bag = free-spin boost, purple bag = lock-and-respin
@@ -415,7 +504,7 @@ const CASINO_MODE = new URLSearchParams(location.search).get("mode") === "casino
 // ---------- economy: 余额(元) vs 游戏积分 ----------
 // 1 元 = 10 积分。余额以「元」显示，所有派彩/投注以「积分」为单位。
 // 每次入 game 余额 1000 元 = 10000 积分。
-const GAME_VERSION = CASINO_MODE ? "v7.11-casino" : "v7.11";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
+const GAME_VERSION = CASINO_MODE ? "v7.13-casino" : "v7.13";         // 前端版本號（左下角顯示＋console），方便確認浏览器缓存係咪最新
 const POINTS_PER_YUAN = 10;
 const START_BALANCE_POINTS = 1000 * POINTS_PER_YUAN;   // 10000 积分 = 1000 元
 const WILD_ON_REELS = 108;            // 绿袋免费游戏注入滚轮的百搭符号数量（提示用）
@@ -1982,54 +2071,103 @@ if (DEBUG) {
   });
 }
 
-// ---------- 用户系统：本地存档＋登入＋每日奖励 ----------
-// 静态 GitHub Pages 无后端，所以存档用 localStorage（跟设备）。以后接 Firebase 可重用呢啲逻辑。
-// v7.12: casino mode 用独立存档 namespace，同默认版本完全隔离（ jackpot 保底值唔同，混用会乱）。
-const SAVE_PREFIX = CASINO_MODE ? "fudai_casino_profile_" : "fudai_profile_";
-const CURRENT_KEY = CASINO_MODE ? "fudai_casino_current" : "fudai_current";
-const DAILY_BONUS_POINTS = 10000;   // 每日奖励 1,000 元 = 10,000 积分
-let _lastBonusDate = null;          // 上次派每日奖励嘅日期（YYYY-MM-DD）
+// ---------- 用户系统：服务端存档＋登入＋模式选择＋管理（v7.13） ----------
+// 从 localStorage 迁移到服务端存档（server.js）。必须登入才能开始游戏；
+// 进度统一服务端保存（非玩家本机）。管理员可在管理页面管理用户。
+// 安全：密码 scrypt 哈希、随机会话 token、登录限速、角色权限、输入验证（见 server.js）。
+let _session = null;          // {name, role} | null — 当前登录会话
+let _lastBonusDate = null;    // 上次派每日奖励嘅日期（YYYY-MM-DD）
 let _saveDirty = false;
+let _saveTimer = null;
+const DAILY_BONUS_POINTS = 10000;   // 每日奖励 1,000 元 = 10,000 积分（显示用；实际由服务端权威派发）
 
 function todayStr() {
   const d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
 }
-function currentProfile() {
-  try { return localStorage.getItem(CURRENT_KEY) || "guest"; } catch(_) { return "guest"; }
-}
-function isLoggedIn() { return currentProfile() !== "guest"; }
+function currentProfile() { return _session ? _session.name : "guest"; }
+function isLoggedIn() { return _session !== null; }
+function isAdmin() { return _session !== null && _session.role === "admin"; }
 
-function defaultSave() {
+// ---------- 服务端 API ----------
+async function apiRequest(url, opts) {
+  const r = await fetch(url, Object.assign({ credentials: "same-origin" }, opts || {}));
+  let d = {};
+  try { d = await r.json(); } catch (_) {}
+  return { status: r.status, data: d };
+}
+async function apiLogin(username, password) {
+  const { data } = await apiRequest('/api/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  if (!data.ok) throw new Error(data.error || '登录失败');
+  _session = data.user;
+  return data.user;
+}
+async function apiLogout() {
+  try { await apiRequest('/api/logout', { method: 'POST' }); } catch (_) {}
+  _session = null;
+}
+async function apiMe() {
+  try {
+    const { data } = await apiRequest('/api/me');
+    return data.ok ? data.user : null;
+  } catch (_) { return null; }
+}
+async function apiLoadSave() {
+  const { status, data } = await apiRequest('/api/save');
+  if (status === 401) { _session = null; return null; }
+  return data.ok ? data : null;
+}
+async function apiSaveGame(saveObj) {
+  const { data } = await apiRequest('/api/save', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ save: saveObj })
+  });
+  return !!data.ok;
+}
+async function apiDailyBonus() {
+  try {
+    const { data } = await apiRequest('/api/daily-bonus');
+    return data.ok ? data : null;
+  } catch (_) { return null; }
+}
+
+// ---------- 存档构建／应用 ----------
+function buildSaveObj() {
+  return {
+    balance: S.balance,
+    betIdx: S.betIdx, dblLevel: S.dblLevel,
+    displayMode: S.displayMode,
+    muted: S.muted,
+    bagCharge: { green:S.bagCharge.green, purple:S.bagCharge.purple, red:S.bagCharge.red },
+    jackpots: { mini:S.jackpots.mini, minor:S.jackpots.minor, major:S.jackpots.major, random:S.jackpots.random },
+    lastBonusDate: _lastBonusDate,
+    savedAt: Date.now()
+  };
+}
+function defaultSaveData() {
   return {
     balance: START_BALANCE_POINTS,
     betIdx: 3, dblLevel: 0,
     displayMode: "points",
     muted: false,
-    bagCharge: { green:0, purple:0, red:0 },   // 福袋充能（用户要求刷新后保存）
+    bagCharge: { green:0, purple:0, red:0 },
     jackpots: { mini: JACKPOT_MIN.mini, minor: JACKPOT_MIN.minor, major: JACKPOT_MIN.major, random: JACKPOT_MIN.random },
-    lastBonusDate: todayStr(),   // 新profile当天唔派（由第二日开始先有每日奖励）
+    lastBonusDate: todayStr(),
     savedAt: Date.now()
   };
 }
-
-function writeSave(name, data) {
-  try { localStorage.setItem(SAVE_PREFIX + name, JSON.stringify(data)); } catch(_) {}
-}
-function loadProfile(name) {
-  let data = null;
-  try {
-    const raw = localStorage.getItem(SAVE_PREFIX + name);
-    if (raw) data = JSON.parse(raw);
-  } catch(_) {}
-  if (!data || typeof data.balance !== "number") { data = defaultSave(); writeSave(name, data); }
+function applySaveData(data) {
+  if (!data || typeof data.balance !== "number") data = defaultSaveData();
   S.balance = data.balance;
   S.betIdx = (typeof data.betIdx === "number") ? data.betIdx : 3;
   S.dblLevel = (typeof data.dblLevel === "number") ? data.dblLevel : 0;
   S.displayMode = (data.displayMode === "yuan") ? "yuan" : "points";
   S.muted = !!data.muted;
   if (data.jackpots && typeof data.jackpots.mini === "number") {
-    // mini/minor/major 唔再累積：固定保底（忽略舊存档嘅累積值）。RANDOM 保持累積。
+    // mini/minor/major 唔再累積：固定保底（用当前模式嘅 JACKPOT_MIN）。RANDOM 保持累積。
     S.jackpots = {
       mini: JACKPOT_MIN.mini, minor: JACKPOT_MIN.minor, major: JACKPOT_MIN.major,
       random: (typeof data.jackpots.random === "number") ? data.jackpots.random : JACKPOT_MIN.random
@@ -2046,99 +2184,184 @@ function loadProfile(name) {
   $("muteBtn").textContent = S.muted ? "🔇" : "🔊";
   updateLoginBtn();
 }
+
+// ---------- 存档（服务端） ----------
 function saveGame() {
-  const name = currentProfile();
-  writeSave(name, {
-    balance: S.balance,
-    betIdx: S.betIdx, dblLevel: S.dblLevel,
-    displayMode: S.displayMode,
-    muted: S.muted,
-    bagCharge: { green:S.bagCharge.green, purple:S.bagCharge.purple, red:S.bagCharge.red },
-    jackpots: { mini:S.jackpots.mini, minor:S.jackpots.minor, major:S.jackpots.major, random:S.jackpots.random },
-    lastBonusDate: _lastBonusDate,
-    savedAt: Date.now()
-  });
+  if (!isLoggedIn()) return;
+  const obj = buildSaveObj();
   _saveDirty = false;
+  apiSaveGame(obj).catch(() => {});
 }
-let _saveTimer = null;
 function markDirty() {
   _saveDirty = true;
   // debounce：任何改动 250ms 内保存（避免刷新／关页时丢失进度）
   if (_saveTimer) clearTimeout(_saveTimer);
   _saveTimer = setTimeout(() => { _saveTimer = null; if (_saveDirty) saveGame(); }, 250);
 }
-
 // 自动保存：debounce 250ms＋每 2 秒后备＋切后台／关页／刷新（pagehide 喺 mobile 最可靠）时
 setInterval(() => { if (_saveDirty) saveGame(); }, 2000);
 window.addEventListener("beforeunload", () => { if (_saveDirty) saveGame(); });
-window.addEventListener("pagehide", () => { if (_saveDirty) saveGame(); });   // mobile 刷新／导航可靠触发
+window.addEventListener("pagehide", () => { if (_saveDirty) saveGame(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && _saveDirty) saveGame(); });
 
-// 每日奖励：登入玩家每个日历日第一次开游戏时派 10,000 积分
-function checkDailyBonus() {
+// ---------- 每日奖励（服务端权威，防改本地时间作弊） ----------
+async function checkDailyBonus() {
   if (!isLoggedIn()) return;
-  const today = todayStr();
-  if (_lastBonusDate !== today) {
-    S.balance += DAILY_BONUS_POINTS;
-    _lastBonusDate = today;
-    updateBalance();
-    saveGame();
+  const d = await apiDailyBonus();
+  if (d && d.granted) {
+    if (typeof d.balance === "number") { S.balance = d.balance; updateBalance(); }
+    _lastBonusDate = todayStr();
     toast(`🎁 每日奖励！+${fmtDisplay(DAILY_BONUS_POINTS)}`);
     spawnCoins(canvasW*0.5, canvasH*0.4, 30);
     AudioFX.coinDrop(3);
   }
 }
-setInterval(checkDailyBonus, 60000);   // 每分钟检查（捕捉午夜后第一次活动）
+setInterval(() => { checkDailyBonus(); }, 60000);   // 每分钟检查（捕捉午夜后第一次活动）
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDailyBonus(); });
 
-// 登入／登出
+// ---------- 登入／登出 UI ----------
 function updateLoginBtn() {
   const btn = $("loginBtn");
-  const name = currentProfile();
-  if (name === "guest") { btn.classList.remove("on"); btn.title = "登入保存进度＋每日奖励"; }
-  else { btn.classList.add("on"); btn.title = "已登入：" + name; }
+  if (isLoggedIn()) { btn.classList.add("on"); btn.title = "已登入：" + currentProfile() + (isAdmin() ? "（管理员）" : ""); }
+  else { btn.classList.remove("on"); btn.title = "登入以保存进度＋每日奖励"; }
 }
-function login(name) {
-  name = (name || "").trim();
-  if (!name) { toast("请输入用户名"); return; }
-  if (_saveDirty) saveGame();   // 先保存而家嘅profile
-  try { localStorage.setItem(CURRENT_KEY, name); } catch(_) {}
-  loadProfile(name);
-  checkDailyBonus();
-  toast("已登入：" + name);
+function showLoginOverlay() {
+  $("loginLoggedOut").style.display = "block";
+  $("loginLoggedIn").style.display = "none";
+  $("loginNameInput").value = "";
+  $("loginPassInput").value = "";
+  $("loginError").textContent = "";
+  $("loginOverlay").classList.add("show");
 }
-function logout() {
+function showLoggedInOverlay() {
+  $("loginCurrentName").textContent = currentProfile() + (isAdmin() ? "（管理员）" : "");
+  $("loginLoggedOut").style.display = "none";
+  $("loginLoggedIn").style.display = "block";
+  $("adminBtn").style.display = isAdmin() ? "inline-block" : "none";
+  $("loginOverlay").classList.add("show");
+}
+async function doLogin() {
+  const username = $("loginNameInput").value.trim();
+  const password = $("loginPassInput").value;
+  $("loginError").textContent = "";
+  if (!username || !password) { $("loginError").textContent = "请输入用户名和密码"; return; }
+  const btn = $("loginDoBtn");
+  btn.disabled = true; btn.textContent = "登入中…";
+  try {
+    await apiLogin(username, password);
+    $("loginOverlay").classList.remove("show");
+    afterLogin();
+  } catch (e) {
+    $("loginError").textContent = e.message || "登录失败";
+  } finally {
+    btn.disabled = false; btn.textContent = "登入";
+  }
+}
+async function doLogout() {
   if (_saveDirty) saveGame();
-  try { localStorage.removeItem(CURRENT_KEY); } catch(_) {}
-  loadProfile("guest");
-  toast("已登出（进度已本地保存）");
+  await apiLogout();
+  toast("已登出");
+  location.href = location.pathname;   // 返入口（会显示登入画面）
 }
 $("loginBtn").addEventListener("click", () => {
-  if (isLoggedIn()) {
-    $("loginCurrentName").textContent = currentProfile();
-    $("loginLoggedOut").style.display = "none";
-    $("loginLoggedIn").style.display = "block";
-  } else {
-    $("loginLoggedOut").style.display = "block";
-    $("loginLoggedIn").style.display = "none";
-    $("loginNameInput").value = "";
-  }
-  $("loginOverlay").classList.add("show");
+  if (isLoggedIn()) showLoggedInOverlay();
+  else showLoginOverlay();
 });
-$("loginCancelBtn").addEventListener("click", () => $("loginOverlay").classList.remove("show"));
 $("loginCancelBtn2").addEventListener("click", () => $("loginOverlay").classList.remove("show"));
-$("loginDoBtn").addEventListener("click", () => {
-  login($("loginNameInput").value);
-  $("loginOverlay").classList.remove("show");
-});
-$("loginNameInput").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") { login($("loginNameInput").value); $("loginOverlay").classList.remove("show"); }
-});
-$("loginLogoutBtn").addEventListener("click", () => {
-  logout();
-  $("loginOverlay").classList.remove("show");
-});
+$("loginDoBtn").addEventListener("click", doLogin);
+$("loginNameInput").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
+$("loginPassInput").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
+$("loginLogoutBtn").addEventListener("click", doLogout);
+$("adminBtn").addEventListener("click", () => { $("loginOverlay").classList.remove("show"); openAdminPage(); });
 
+// ---------- 模式选择（开心版／赌场版） ----------
+function modeSelected() {
+  return new URLSearchParams(location.search).has("mode") || /casino/i.test(location.pathname);
+}
+function afterLogin() {
+  // 登入后：如果未选模式→模式选择；否则载入存档开始游戏
+  if (!modeSelected()) { showModeSelectOverlay(); return; }
+  startGameWithSave();
+}
+function showModeSelectOverlay() { $("modeSelectOverlay").classList.add("show"); }
+$("modeHappyBtn").addEventListener("click", () => { location.href = location.pathname + "?mode=happy"; });
+$("modeCasinoBtn").addEventListener("click", () => { location.href = location.pathname + "?mode=casino"; });
+
+async function startGameWithSave() {
+  const d = await apiLoadSave();
+  applySaveData(d && d.save ? d.save : defaultSaveData());
+  initReels();
+  updateBalance(); updateBet(); updateSpinBtn(); updateJackpots();
+  checkDailyBonus();
+  applyBalanceParam();   // 隐藏链接 ?bal=<积分>
+}
+
+// ---------- 管理员页面 ----------
+function adminMsg(text, ok) {
+  const el = $("adminMsg");
+  el.textContent = text;
+  el.style.color = ok === false ? "#f87171" : "#86efac";
+}
+async function openAdminPage() {
+  if (!isAdmin()) { toast("需要管理员权限"); return; }
+  $("adminOverlay").classList.add("show");
+  await refreshUserList();
+}
+async function refreshUserList() {
+  const { data } = await apiRequest('/api/admin/users');
+  const list = $("adminUserList");
+  list.innerHTML = "";
+  if (!data.ok) { adminMsg(data.error || "加载失败", false); return; }
+  for (const u of data.users) {
+    const row = document.createElement("div");
+    row.className = "admin-user";
+    const info = document.createElement("div");
+    info.className = "admin-user-info";
+    const nm = document.createElement("b"); nm.textContent = u.name;
+    const rl = document.createElement("span"); rl.className = "admin-role" + (u.role === "admin" ? " admin" : ""); rl.textContent = u.role === "admin" ? "管理员" : "玩家";
+    const bl = document.createElement("span"); bl.className = "admin-bal"; bl.textContent = u.balance != null ? ("余额 " + fmtDisplay(u.balance)) : "（无存档）";
+    info.appendChild(nm); info.appendChild(rl); info.appendChild(bl);
+    const acts = document.createElement("div");
+    acts.className = "admin-user-acts";
+    const balIn = document.createElement("input"); balIn.type = "number"; balIn.placeholder = "新余额"; balIn.className = "admin-bal-in";
+    const balBtn = document.createElement("button"); balBtn.textContent = "改余额";
+    balBtn.addEventListener("click", async () => {
+      const v = parseInt(balIn.value, 10);
+      if (isNaN(v) || v < 0) { adminMsg("请输入有效余额", false); return; }
+      const r = await apiRequest('/api/admin/users/' + encodeURIComponent(u.name) + '/balance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ balance: v }) });
+      adminMsg(r.data.ok ? ("已设定 " + u.name + " 余额（玩家下次载入生效）") : (r.data.error || "失败"), r.data.ok);
+      refreshUserList();
+    });
+    const pwIn = document.createElement("input"); pwIn.type = "password"; pwIn.placeholder = "新密码"; pwIn.className = "admin-pw-in";
+    const pwBtn = document.createElement("button"); pwBtn.textContent = "重置密码";
+    pwBtn.addEventListener("click", async () => {
+      if (pwIn.value.length < 6) { adminMsg("密码至少 6 位", false); return; }
+      const r = await apiRequest('/api/admin/users/' + encodeURIComponent(u.name) + '/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pwIn.value }) });
+      adminMsg(r.data.ok ? ("已重置 " + u.name + " 密码") : (r.data.error || "失败"), r.data.ok);
+    });
+    const delBtn = document.createElement("button"); delBtn.textContent = "删除"; delBtn.className = "admin-del";
+    let confirmDel = false;
+    delBtn.addEventListener("click", async () => {
+      if (!confirmDel) { confirmDel = true; delBtn.textContent = "确认删除?"; setTimeout(() => { confirmDel = false; delBtn.textContent = "删除"; }, 3000); return; }
+      const r = await apiRequest('/api/admin/users/' + encodeURIComponent(u.name), { method: 'DELETE' });
+      adminMsg(r.data.ok ? ("已删除 " + u.name) : (r.data.error || "失败"), r.data.ok);
+      refreshUserList();
+    });
+    acts.appendChild(balIn); acts.appendChild(balBtn); acts.appendChild(pwIn); acts.appendChild(pwBtn); acts.appendChild(delBtn);
+    row.appendChild(info); row.appendChild(acts);
+    list.appendChild(row);
+  }
+}
+$("adminAddBtn").addEventListener("click", async () => {
+  const username = $("adminNewName").value.trim();
+  const password = $("adminNewPass").value;
+  const role = $("adminNewRole").value;
+  if (!username || password.length < 6) { adminMsg("用户名必填，密码至少 6 位", false); return; }
+  const r = await apiRequest('/api/admin/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password, role }) });
+  adminMsg(r.data.ok ? ("已创建用户 " + username) : (r.data.error || "失败"), r.data.ok);
+  if (r.data.ok) { $("adminNewName").value = ""; $("adminNewPass").value = ""; refreshUserList(); }
+});
+$("adminCloseBtn").addEventListener("click", () => $("adminOverlay").classList.remove("show"));
 // 隐藏链接：?bal=<积分> 设定余额（用户要求：默认 100,000 元 = 1,000,000 积分）。
 // 打开后设定余额＋保存，然后清走 URL 参数（避免刷新重复设定）。
 function applyBalanceParam() {
@@ -2159,28 +2382,36 @@ function applyBalanceParam() {
 }
 
 // ---------- boot ----------
+function initReels() {
+  for (let i = 0; i < REELS; i++) {
+    const pool = buildPool(BETS[S.betIdx]);
+    reels[i].strip = Array.from({length:STRIP_LEN}, () => pickSym(pool));
+    reels[i].scroll = 0;
+  }
+}
 $("verTag").textContent = GAME_VERSION;   // 左下角版本號：確認浏览器缓存係咪最新
-console.log("🧧 發袋 FU DAI", GAME_VERSION);
+console.log("🧧 幸运福袋", GAME_VERSION);
 ["green","purple","red"].forEach(getBagImg);   // preload bag images for canvas rendering
 makeHudInteractive("letterHud");   // 免费游戏 HUD 可拖动＋可收起
 makeHudInteractive("lockHud");
 buildBagMeters();
 buildPaytable();
-loadProfile(currentProfile());   // 载入用户存档（或建立新 guest 存档）
-applyBalanceParam();             // 隐藏链接 ?bal=<积分> 设定余额
-checkDailyBonus();               // 每日奖励检查（登入玩家）
 updateBalance();
 updateBet();
-updateSpinBtn();
 updateJackpots();
 layout();
-for (let i = 0; i < REELS; i++) {
-  const pool = buildPool(BETS[S.betIdx]);
-  reels[i].strip = Array.from({length:STRIP_LEN}, () => pickSym(pool));
-  reels[i].scroll = 0;
-}
+$("spinBtn").disabled = true;   // 登入＋选模式之前唔畀转
 requestAnimationFrame(loop);
 
+// 异步启动：检查会话 → 未登入弹登入；已登入但未选模式弹模式选择；否则载入存档开始游戏
+(async function bootAsync() {
+  const user = await apiMe();
+  _session = user;
+  updateLoginBtn();
+  if (!user) { showLoginOverlay(); return; }
+  if (!modeSelected()) { showModeSelectOverlay(); return; }
+  await startGameWithSave();
+})();
 // ?burst=<green|red|purple|all> — auto-trigger a bag game on load (quick visual test)
 {
   const burstParam = new URLSearchParams(location.search).get("burst");
