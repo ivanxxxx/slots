@@ -112,6 +112,12 @@
   #winOverlay { position:absolute; inset:0; pointer-events:none; }
 
   #saveRow { display:flex; align-items:center; justify-content:center; margin-top:8px; }
+  #saveBtn { display:inline-flex; align-items:center; gap:6px; padding:7px 20px; border-radius:20px;
+    border:1px solid rgba(253,230,138,.65); background:linear-gradient(135deg,#fde68a,#f59e0b);
+    color:#7f1d1d; font-weight:900; font-size:14px; letter-spacing:1px; cursor:pointer;
+    box-shadow:0 0 14px rgba(245,158,11,.5); }
+  #saveBtn:active { transform:scale(.95); }
+  #saveBtn:disabled { opacity:.55; cursor:default; box-shadow:none; }
 
   /* ---- controls ---- */
   #controls { width:min(96vw,560px); display:flex; align-items:stretch; justify-content:space-between;
@@ -376,7 +382,7 @@
       <canvas id="reels"></canvas>
       <canvas id="winOverlay"></canvas>
     </div>
-    <div id="saveRow"><button class="iconbtn" id="saveBtn" title="手动保存进度到服务器">💾</button></div>
+    <div id="saveRow"><button id="saveBtn" title="手动保存进度到服务器">💾 保存</button></div>
   </div>
 
   <div id="controls">
