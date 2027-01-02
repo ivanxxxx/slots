@@ -111,12 +111,7 @@
   #reels { display:block; width:100%; }
   #winOverlay { position:absolute; inset:0; pointer-events:none; }
 
-  #activation { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:8px;
-    font-size:12px; color:#d4a05a; }
-  #activation .actSym { display:inline-flex; align-items:center; justify-content:center;
-    min-width:44px; height:26px; padding:0 8px; border-radius:7px; font-weight:900; font-size:14px;
-    background:linear-gradient(135deg,#fde68a,#f59e0b); color:#7f1d1d;
-    box-shadow:0 0 14px rgba(245,158,11,.6); }
+  #saveRow { display:flex; align-items:center; justify-content:center; margin-top:8px; }
 
   /* ---- controls ---- */
   #controls { width:min(96vw,560px); display:flex; align-items:stretch; justify-content:space-between;
@@ -361,7 +356,6 @@
       <div class="topbtns">
         <button class="iconbtn unitbtn" id="unitBtn" title="切换显示单位：金额(元) / 积分">分</button>
         <button class="iconbtn" id="muteBtn">🔊</button>
-        <button class="iconbtn" id="saveBtn" title="手动保存进度到服务器">💾</button>
         <button class="iconbtn" id="loginBtn" title="用户／登入：保存进度＋每日奖励">👤</button>
         <button class="iconbtn" id="infoBtn">?</button>
       </div>
@@ -382,7 +376,7 @@
       <canvas id="reels"></canvas>
       <canvas id="winOverlay"></canvas>
     </div>
-    <div id="activation">激活圖案 <span class="actSym" id="actSymEl">8</span></div>
+    <div id="saveRow"><button class="iconbtn" id="saveBtn" title="手动保存进度到服务器">💾</button></div>
   </div>
 
   <div id="controls">
@@ -1892,7 +1886,6 @@ function updateBet() {
   $("betEl").textContent = fmtAmountNumber(effectiveBet());
   const lbl = $("betLblEl");
   if (lbl) lbl.textContent = S.displayMode === "points" ? "投注·积分" : "投注·金额";
-  $("actSymEl").textContent = SYMBOLS[ACTIVATION[BETS[S.betIdx]]].value * dblMult();   // v7.10：激活图案显示随翻倍放大
   const dbl = $("dblBtn");
   dbl.textContent = "翻倍 ×" + Math.pow(2, S.dblLevel);
   dbl.classList.toggle("on", S.dblLevel > 0);
