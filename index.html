@@ -361,6 +361,7 @@
       <div class="topbtns">
         <button class="iconbtn unitbtn" id="unitBtn" title="切换显示单位：金额(元) / 积分">分</button>
         <button class="iconbtn" id="muteBtn">🔊</button>
+        <button class="iconbtn" id="saveBtn" title="手动保存进度到服务器">💾</button>
         <button class="iconbtn" id="loginBtn" title="用户／登入：保存进度＋每日奖励">👤</button>
         <button class="iconbtn" id="infoBtn">?</button>
       </div>
@@ -2055,6 +2056,18 @@ $("muteBtn").addEventListener("click", () => {
   if (S.muted) { AudioFX.spinStop(); }
   else { AudioFX.ensure(); }
   markDirty();   // 静音设定 → 标记自动保存
+});
+// 手动保存掣：额外保险。强制立即保存当前进度（等埋进行紧嘅保存先，确保存嘅系最新状态）。
+$("saveBtn").addEventListener("click", async () => {
+  if (!isLoggedIn()) { toast("请先登入才能保存进度"); return; }
+  if (!_saveLoaded) { toast("存档正在载入，请稍候再试"); return; }
+  const btn = $("saveBtn");
+  btn.disabled = true;
+  try {
+    if (_savePromise) await _savePromise;   // 等进行紧嘅保存完成，避免存咗旧状态
+    const ok = await saveGame();            // 强制保存当前状态
+    toast(ok ? "💾 进度已保存到服务器" : "保存失败，系统每 2 秒会自动重试");
+  } finally { btn.disabled = false; }
 });
 window.addEventListener("resize", layout);
 
