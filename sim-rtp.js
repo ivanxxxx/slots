@@ -58,21 +58,25 @@ const sim = `
   if (process.env.SIM_WILD) WILD_INJECT_RATE = parseFloat(process.env.SIM_WILD);   // override wild injection rate for calibration
   if (process.env.SIM_BIGNUM) PURPLE_BIG_NUM_CHANCE = parseFloat(process.env.SIM_BIGNUM);   // override purple big-number injection chance for calibration
   if (process.env.SIM_RANDOMNUM) PURPLE_RANDOM_NUM_CHANCE = parseFloat(process.env.SIM_RANDOMNUM);   // override purple random-reward (888+) injection chance for calibration
+  if (process.env.SIM_GUIDE) LETTER_GUIDE_CHANCE = parseFloat(process.env.SIM_GUIDE);   // v7.13: override red-bag letter-guidance chance for calibration
   if (process.env.SIM_K) PAYTABLE_K = parseFloat(process.env.SIM_K);   // v7.12 explore: override paytable K (design comparison, no write)
   if (process.env.SIM_BOOST) DBL_HIGH_BOOST = parseFloat(process.env.SIM_BOOST);   // v7.12 explore: override doubling symbol-shift strength
   if (process.env.SIM_JPSCALE) {   // v7.12 explore: scale mini/minor/major jackpot floors (random floor unchanged)
     const _s = parseFloat(process.env.SIM_JPSCALE);
     JACKPOT_MIN = { mini: Math.round(JACKPOT_MIN.mini*_s), minor: Math.round(JACKPOT_MIN.minor*_s), major: Math.round(JACKPOT_MIN.major*_s), random: JACKPOT_MIN.random };
   }
-  if (process.env.SIM_CASINO) {   // v7.12: apply the exact casino-mode constants (mirror of the ?mode=casino block in index.html)
-    PAYTABLE_K = 0.0155;
-    JACKPOT_MIN = { mini: 500, minor: 1000, major: 7000, random: 100000 };
-    PURPLE_BIG_NUM_CHANCE = 0.010;
-    PURPLE_RANDOM_NUM_CHANCE = 0.002;
+  if (process.env.SIM_CASINO) {   // v7.13: apply the casino-mode constants (read CASINO_OVERRIDES from index.html — single source of truth, no manual sync)
+    CASINO_ACTIVE = true;   // gate casino-only mechanics (letter guidance / triple-burst boost / base big-win)
+    PAYTABLE_K = CASINO_OVERRIDES.PAYTABLE_K;
+    JACKPOT_MIN = { ...CASINO_OVERRIDES.JACKPOT_MIN };
+    PURPLE_BIG_NUM_CHANCE = CASINO_OVERRIDES.PURPLE_BIG_NUM_CHANCE;
+    PURPLE_RANDOM_NUM_CHANCE = CASINO_OVERRIDES.PURPLE_RANDOM_NUM_CHANCE;
   }
+  if (process.env.SIM_CK) PAYTABLE_K = parseFloat(process.env.SIM_CK);   // v7.13: override casino PAYTABLE_K for tuning (applied after SIM_CASINO)
 
   // shared measurement state (reset per pass)
   let C, jackpots, triggers, totalBet;
+  let _tripleBurstDepth = 0;   // sim-only：追蹤巢狀三袋齊發 session（對齊 index.html _tripleBurst 喺 finishBonusSession 先清除）
 
   function resetCounters() {
     C = { base:0, green:0, redLine:0, jackpot:0, purple:0, randomJp:0, randomReward:0 };
@@ -80,6 +84,7 @@ const sim = `
     triggers = 0; totalBet = 0;
     S.spinsSinceBag = 0; S.spinsSinceBurst = 0;
     S.bagCharge = { green:0, purple:0, red:0 };
+    _tripleBurstDepth = 0; _tripleBurst = false;
   }
 
   // run one bag game; cascades (bursts during free spins) recurse with depth limit
@@ -93,20 +98,20 @@ const sim = `
         handleBurst(grid, depth);
       }
     } else if (color === "red") {
-      const letterGot = { green:[], purple:[], red:[] };
+      S.letterGot = { green:[], purple:[], red:[] };   // 用 S.letterGot 令 generateGrid 嘅字母引導生效（對齊實際遊戲）
       for (let i = 0; i < 10; i++) {
         const grid = generateGrid(BET, "red");
         C.redLine += evaluate(grid, BET).reduce((a,x)=>a+x.payout, 0);
         for (const s of grid.flat()) {
           if (isLetter(s)) {
             const d = decodeLetter(s);
-            if (!letterGot[d.color].includes(d.letter)) letterGot[d.color].push(d.letter);
-            if (WORDS[d.color].needed.every(L => letterGot[d.color].includes(L))) {
+            if (!S.letterGot[d.color].includes(d.letter)) S.letterGot[d.color].push(d.letter);
+            if (WORDS[d.color].needed.every(L => S.letterGot[d.color].includes(L))) {
               const jpKey = BAG_JP[d.color];
               // v7.11: 對齊實際 onReelsStopped 拼詞派彩——prize = 保底 × dblMult()
               C.jackpot += Math.floor(jackpots[jpKey] * dblMult());
               jackpots[jpKey] = JACKPOT_MIN[jpKey];   // reset to floor
-              letterGot[d.color] = [];                // repeatable
+              S.letterGot[d.color] = [];                // repeatable
             }
           }
         }
@@ -161,7 +166,10 @@ const sim = `
       triggers++;
       const n = rollBagCount();
       const primary = burstColor || mostChargedBag();
+      const isTriple = (n === 3 && CASINO_ACTIVE);   // 三袋齊發 boost 係賭場版專屬（對齊 index.html triggerBagBursts 嘅 CASINO_ACTIVE gate）
+      if (isTriple) { _tripleBurstDepth++; _tripleBurst = true; }   // 三袋齊發：調高當次三個福袋遊戲嘅中獎率（對齊 index.html triggerBagBursts）
       for (const c of selectBurstBags(n, primary)) runBagGame(c, depth + 1);
+      if (isTriple) { _tripleBurstDepth--; if (_tripleBurstDepth === 0) _tripleBurst = false; }
     }
   }
 
@@ -177,7 +185,9 @@ const sim = `
         jackpots.random = JACKPOT_MIN.random;
       }
       const grid = generateGrid(BET, null);
-      C.base += evaluate(grid, BET).reduce((a,w)=>a+w.payout, 0);
+      let baseWin = evaluate(grid, BET).reduce((a,w)=>a+w.payout, 0);
+      if (CASINO_ACTIVE && baseWin > 0 && rand() < BASE_BIGWIN_CHANCE) baseWin *= BASE_BIGWIN_MULT;   // 基礎遊戲偶發大獎（賭場版專屬，對齊 index.html）
+      C.base += baseWin;
       handleBurst(grid, 1);
     }
     const baseRTP = C.base/totalBet, greenRTP = C.green/totalBet;

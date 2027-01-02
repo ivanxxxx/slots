@@ -178,6 +178,18 @@
   .wordRow.major .letter.got { background:linear-gradient(135deg,#fca5a5,#ef4444); border-color:#f87171; box-shadow:0 0 10px rgba(248,113,113,.6); }
   .wordRow.complete .letter.got { animation:letterFlash .5s ease infinite alternate; }
   @keyframes letterFlash { from{filter:brightness(1)} to{filter:brightness(1.5)} }
+  /* 神秘感（用户要求）：未集齐嘅字母似神秘盒咁微微脉冲发光；新集齐嘅字母做揭晓弹跳 */
+  .letter:not(.got) { animation:letterMystery 1.8s ease-in-out infinite; }
+  @keyframes letterMystery {
+    0%,100% { box-shadow:0 0 0 rgba(253,230,138,0); border-color:rgba(255,255,255,.2); }
+    50% { box-shadow:0 0 9px rgba(253,230,138,.45); border-color:rgba(253,230,138,.6); }
+  }
+  .letter.reveal { animation:letterReveal .55s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes letterReveal {
+    0% { transform:scale(.3); filter:brightness(2.5); }
+    60% { transform:scale(1.25); filter:brightness(1.6); }
+    100% { transform:scale(1); filter:brightness(1); }
+  }
 
   /* ---- lock-and-respin HUD (purple bag game) ---- */
   #lockHud { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(96px + env(safe-area-inset-bottom));
@@ -501,6 +513,9 @@ const DEBUG = new URLSearchParams(location.search).has("debug");
 // 目標：×1 总 RTP ~97.5%（真实赌场范围 92-98%），核心主导、jackpot/大數字佔比細。
 // 啟動：(1) query ?mode=casino（online 用）；(2) 檔案路徑含 "casino"（APK/HAP 封裝用，本地載入未必帶到 query）。online 路徑 /slots/ 冇 "casino"，零影響。
 const CASINO_MODE = new URLSearchParams(location.search).get("mode") === "casino" || /casino/i.test(location.pathname);
+// 有效赌场 flag：实际游戏＝CASINO_MODE；sim-rtp.js SIM_CASINO 会设佢做 true。用嚟 gate 赌场专属机制（字母引导／三袋 boost／偶发大奖），
+// 避免影响开心版（默认版）的 RTP 同手感。
+let CASINO_ACTIVE = false;
 
 // ---------- economy: 余额(元) vs 游戏积分 ----------
 // 1 元 = 10 积分。余额以「元」显示，所有派彩/投注以「积分」为单位。
@@ -523,11 +538,11 @@ const PURPLE_RANDOM_NUMS = [
 ];
 const PURPLE_RANDOM_NUM_MIN = 88;   // >= 呢個面值嘅鎖格數字屬随机奖励（唔计入核心 RTP）。用戶決定 88 分以上都算。
 // 紫袋滚轮视觉：就算锁唔到大数字，大数字都会时不时飞经滚轮俾玩家睇到（纯视觉，唔影响派彩／锁格）。
-// 加权跟真实奖励分布：188–688 较常见，888–8888 稀有（见到就兴奋）。
-let PURPLE_STRIP_BIGNUM_RATE = 0.04;   // 每个非结果格注入大数字嘅概率（纯视觉，不影响 RTP）
+// 用户反馈：基本没见过 888 之类大数字飞过 → 提高飞现频率＋加权 888+，让人“时不时见到希望”（纯 teaser，唔影响锁格／派彩）。
+let PURPLE_STRIP_BIGNUM_RATE = 0.10;   // 每个非结果格注入大数字嘅概率（纯视觉，不影响 RTP）
 const PURPLE_STRIP_BIG_NUMS = [
-  ["num188",22],["num288",18],["num388",15],["num688",12],["num888",9],
-  ["num1888",6],["num5888",4],["num6888",3],["num8888",2]
+  ["num188",10],["num288",8],["num388",6],["num688",5],
+  ["num888",13],["num1888",10],["num5888",8],["num6888",6],["num8888",5]
 ];
 // 绿袋免费游戏结果格嘅百搭注入率（每个普通格变百搭嘅概率）。sim-rtp.js 可用 SIM_WILD 覆盖来校準。
 let WILD_INJECT_RATE = 0.12;
@@ -538,6 +553,10 @@ const NUMBER_BURST_THRESHOLD = 6;
 // 大奖金派彩动画基础阈值：单次旋转派奖超过「呢个积分数 × 翻倍乘数」，就出「由 0 数起」嘅全屏派彩动画。
 // 用户要求 threshold 跟翻倍乘数线性变化：×1/×2/×4/×8 → 800/1600/3200/6400。
 const BIG_WIN_THRESHOLD = 800;
+// BASE 遊戲偶發大獎（用户要求：調低基礎遊戲中獎率，將多次小獎改成某一次相對大嘅獎，但偶爾小獎都要有）：
+// 中獎轉 Rarely 触发大倍數，製造“幸运一击”惊喜时刻。配合调低 PAYTABLE_K 提高基础游戏 variance。
+const BASE_BIGWIN_CHANCE = 0.006;   // 每個基礎遊戲中獎轉嘅觸發機率
+const BASE_BIGWIN_MULT = 25;        // 大獎倍數
 
 // ---------- bag images (base64 WebP data URIs — injected by assets/process_bag.py) ----------
 // 用户提供的福袋图片，改色做绿/红/紫三 variants。背景已剷走（透明）。
@@ -600,17 +619,27 @@ const JP_RATE = { mini:0.0052, minor:0.0078, major:0.013, random:0.0052 };
 const RANDOM_JP_CHANCE = 1 / 360000;
 
 // v7.12: 真實賭場 RTP 模式常量覆蓋（?mode=casino）。
-// 实测（sim-rtp.js SIM_CASINO，N=300k）：×1 总 RTP ≈ 97.6%（真实赌场范围 92-98%）。
-// 分佈：核心（base+green+red-line+purple）~76% + red-jackpot ~8.4% + random-jackpot ~0.8% + 888+ 大數字 ~12.7%。
-// 对比默认版本（×1 总 RTP 140%：核心 90% + jackpot 24% + 大數字 24%）——casino 版大幅降低 jackpot/大數字佔比，接近真实赌场。
-// 注：×8 因符號轉移（DBL_HIGH_BOOST）會較高（~141%），係「大注回饋」設計，同默认版本一致。
-// JACKPOT_MIN 保底由 1500/3000/20000 降到 500/1000/7000（~1/3），令 red-jackpot 佔比由 24% 降到 ~8%。
-// 紫袋大數字注入率減到 1/5（0.05→0.010、0.01→0.002），但 num88（base pool，×1 時係激活符號）造成 ~10% 底線，改唔到。
+// v7.13 惊喜感改造：用户反馈赌场版为咗符合 RTP 太“平滑”、冇惊喜。
+// 原则：RTP（平均回报）同 variance（惊喜感）係独立嘅——保持 RTP ~98% 嘅同时，将回报集中喺更稀疏、更震撼嘅赢。
+// 实测（sim-rtp.js SIM_CASINO，N=250k）：×1 总 RTP ≈ 97.7%（真实赌场范围 92-98%）。
+// 分佈：base 28.7% + green 19.4% + red-line 5.0% + purple 4.9%（核心 ~58%）+ red-jackpot 24.6% + random-jackpot 0.8% + 888+ 大數字 14.3%。
+// v7.13 改动：(1) 紅袋字母引導（LETTER_GUIDE_CHANCE=0.10，偏向未集齊字母）→ 拼詞 jackpot 佔比 8.1%→24.6%；
+// (2) 三袋齊發 boost（_tripleBurst：綠袋百搭×1.5＋dominant 40%、紅袋字母 avg1.5、紫袋大數字×3）；
+// (3) 基礎遊戲偶發大獎（BASE_BIGWIN_CHANCE/MULT）＋ PAYTABLE_K 0.0155→0.0105，騰出 RTP 預算畀上述惊喜组件，提高 variance。
+// 注：×8 因符號轉移（DBL_HIGH_BOOST）會較高，係「大注回饋」設計，同默认版本一致。
+// 赌场模式常量覆盖（单一数据源：sim-rtp.js SIM_CASINO 直接读呢个对象，唔使两边手动同步）。
+const CASINO_OVERRIDES = {
+  PAYTABLE_K: 0.0105,
+  JACKPOT_MIN: { mini: 500, minor: 1000, major: 7000, random: 100000 },
+  PURPLE_BIG_NUM_CHANCE: 0.010,
+  PURPLE_RANDOM_NUM_CHANCE: 0.002
+};
 if (CASINO_MODE) {
-  PAYTABLE_K = 0.0155;
-  JACKPOT_MIN = { mini: 500, minor: 1000, major: 7000, random: 100000 };
-  PURPLE_BIG_NUM_CHANCE = 0.010;
-  PURPLE_RANDOM_NUM_CHANCE = 0.002;
+  CASINO_ACTIVE = true;
+  PAYTABLE_K = CASINO_OVERRIDES.PAYTABLE_K;
+  JACKPOT_MIN = { ...CASINO_OVERRIDES.JACKPOT_MIN };
+  PURPLE_BIG_NUM_CHANCE = CASINO_OVERRIDES.PURPLE_BIG_NUM_CHANCE;
+  PURPLE_RANDOM_NUM_CHANCE = CASINO_OVERRIDES.PURPLE_RANDOM_NUM_CHANCE;
   // DBL_HIGH_BOOST 保持 0.45（保留翻倍投注嘅「感受差異」）
 }
 
@@ -712,6 +741,31 @@ function bagBurstChance(charge) { return Math.min(0.9, 0.07 + 0.06 * charge); }
 
 // ---------- result generation ----------
 function pickSym(pool) { return pickWeighted(pool); }
+// 三袋齊發模式（用户要求）：三個福袋一次過引爆時，調高當次三個福袋遊戲嘅中獎率。
+// triggerBagBursts 設定、finishBonusSession 清除。純 session flag，不存入檔。
+let _tripleBurst = false;
+let LETTER_GUIDE_CHANCE = 0.10;   // 紅袋字母引導機率（sim-rtp.js 可用 SIM_GUIDE 覆蓋來校準）
+// 紅袋字母引導（用户要求：几乎一次都未湳齐过单词）：
+// 字母 seeding 偏向玩家重未集齊、且最接近完成嗰個詞嘅字母，令拼詞更可行、更有成就感。
+function pickGuidedLetter() {
+  const fallback = LETTER_SYMBOLS[Math.floor(rand()*LETTER_SYMBOLS.length)];
+  if (!CASINO_ACTIVE) return fallback;   // 字母引導係賭場版專屬（開心版維持原狀）
+  if (!S.letterGot) return fallback;
+  // 搵最接近完成（缺失字母最少）嗰個詞
+  let bestColor = null, bestMissing = null;
+  for (const color of ["green","purple","red"]) {
+    const missing = WORDS[color].needed.filter(L => !S.letterGot[color].includes(L));
+    if (missing.length > 0 && (bestMissing === null || missing.length < bestMissing.length)) {
+      bestColor = color; bestMissing = missing;
+    }
+  }
+  if (bestColor && bestMissing && bestMissing.length > 0 && rand() < LETTER_GUIDE_CHANCE) {
+    // 引導要温和，否則拼詞過密、jackpot RTP 爆升（sim-rtp.js SIM_GUIDE 可調）
+    const L = bestMissing[Math.floor(rand()*bestMissing.length)];
+    return { color: bestColor, letter: L };
+  }
+  return fallback;
+}
 function generateGrid(bet, freeSpinMode) {
   const pool = buildPool(bet);
   const grid = [];
@@ -722,7 +776,8 @@ function generateGrid(bet, freeSpinMode) {
   }
 
   // GREEN boost: seed one payline with a dominant symbol (raise hit rate)
-  if (freeSpinMode === "green" && rand() < 0.25) {
+  // 三袋齊發模式：提升觸發機率（用户要求：調高當次各福袋遊戲嘅中獎率）。温和提升，避免綠袋 RTP 爆升。
+  if (freeSpinMode === "green" && rand() < (_tripleBurst ? 0.40 : 0.25)) {
     const dominant = ["panda","dragon","tiger","rabbit","fish"][Math.floor(rand()*5)];
     const li = Math.floor(rand()*PAYLINES.length);
     const line = PAYLINES[li];
@@ -733,10 +788,12 @@ function generateGrid(bet, freeSpinMode) {
   }
   // GREEN wild injection: seed lots of wild symbols (user request — ~108 on the reels).
   // Each normal cell has a chance to become a wild, so wilds appear randomly and frequently.
+  // 三袋齊發模式：百搭注入率提升（用户要求：調高當次各福袋遊戲嘅中獎率）。温和提升（×1.5），避免綠袋 RTP 爆升。
   if (freeSpinMode === "green") {
+    const wildRate = _tripleBurst ? WILD_INJECT_RATE * 1.5 : WILD_INJECT_RATE;
     for (let r = 1; r < REELS; r++) for (let c = 0; c < ROWS; c++) {   // 第一列（r=0）唔注入百搭（用户要求）
       const cell = grid[r][c];
-      if (SYMBOLS[cell] && SYMBOLS[cell].type === "normal" && rand() < WILD_INJECT_RATE) grid[r][c] = "wild";
+      if (SYMBOLS[cell] && SYMBOLS[cell].type === "normal" && rand() < wildRate) grid[r][c] = "wild";
     }
   }
   // BASE game wild injection (user request): 普通投注游戏都加入随机百搭，可以连线。
@@ -751,22 +808,30 @@ function generateGrid(bet, freeSpinMode) {
   // 字母数量随机交错（用户要求）：有时 0 个、有时多个，但平均保持 1 个/转
   // → 集字母速度（同埋 jackpot RTP 佔比）不变。MAJOR 保底 ~114x 投注，
   // 所以完成必须保持稀有（~5%），否则保底注入会主导 RTP。
+  // 字母引导（用户要求）：seeding 偏向玩家重未集齐嘅字母，令拼词更可行。
   if (freeSpinMode === "red") {
     const roll = rand();
-    const nLetters = roll < 0.28 ? 0 : roll < 0.82 ? 1 : roll < 0.95 ? 2 : 3;   // 平均≈0.95：保留“一下多字母一下无字母”嘅交错，平均略低于 1 以抵消变異嘅拼詞提升（中獎率維持 ~26%）
+    // 三袋齊發模式：字母数量分佈向上移（用户要求：調高當次各福袋遊戲嘅中獎率）。
+    // 注：紅袋拼詞率對字母数量好敏感（要集齊晒先派），boost 太大會令 jackpot RTP 爆升＋cascade 放大，
+    // 所以保持温和（avg ~1.5 vs 正常 ~0.95）。
+    const nLetters = _tripleBurst
+      ? (roll < 0.60 ? 1 : roll < 0.90 ? 2 : 3)   // 平均≈1.5
+      : (roll < 0.28 ? 0 : roll < 0.82 ? 1 : roll < 0.95 ? 2 : 3);   // 平均≈0.95
     for (let i = 0; i < nLetters; i++) {
       const rr = Math.floor(rand()*REELS), rc = Math.floor(rand()*ROWS);
       const cell = grid[rr][rc];
       if (SYMBOLS[cell] && SYMBOLS[cell].type === "normal") {   // skip letters/numbers/bags already there
-        const ls = LETTER_SYMBOLS[Math.floor(rand()*LETTER_SYMBOLS.length)];
+        const ls = pickGuidedLetter();   // 字母引導：偏向玩家重未集齊嘅字母
         grid[rr][rc] = "L:" + ls.color + ":" + ls.letter; // encoded letter symbol
       }
     }
   }
   // PURPLE 大數字注入：只喺紫袋鎖格遊戲，擲大數字俾玩家鎖（面值派彩）
   if (freeSpinMode === "purple") {
+    // 三袋齊發模式：提升大數字注入率（用户要求：調高當次各福袋遊戲嘅中獎率）
+    const bigMult = _tripleBurst ? 3 : 1;
     // 1) 188–688：普通獎勵（计入 98%）
-    if (rand() < PURPLE_BIG_NUM_CHANCE) {
+    if (rand() < PURPLE_BIG_NUM_CHANCE * bigMult) {
       const n = 1 + (rand() < 0.3 ? 1 : 0);   // 通常 1 個，偶爾 2 個
       for (let i = 0; i < n; i++) {
         const rr = Math.floor(rand()*REELS), rc = Math.floor(rand()*ROWS);
@@ -775,7 +840,7 @@ function generateGrid(bet, freeSpinMode) {
       }
     }
     // 2) 888–8888：随机奖励（唔计入 98%，同 Jackpot 一样）
-    if (rand() < PURPLE_RANDOM_NUM_CHANCE) {
+    if (rand() < PURPLE_RANDOM_NUM_CHANCE * bigMult) {
       const rr = Math.floor(rand()*REELS), rc = Math.floor(rand()*ROWS);
       const cell = grid[rr][rc];
       if (SYMBOLS[cell] && SYMBOLS[cell].type === "normal") grid[rr][rc] = pickWeighted(PURPLE_RANDOM_NUMS);
@@ -1467,6 +1532,7 @@ function onReelsStopped() {
         const { color, letter } = decodeLetter(s);
         if (!S.letterGot[color].includes(letter)) {
           S.letterGot[color].push(letter);
+          _hudNewLetters.push(color + ":" + letter);   // 記錄新字母 → HUD 揭曉動畫
           AudioFX.letterGot();
           // 字母收集动画：喺字母格位置灑火花（用户要求）
           const lx = gap + r*(cellW + gap) + cellW/2;
@@ -1495,6 +1561,13 @@ function onReelsStopped() {
 
   // GREEN boost doubles wins
   if (S.freeSpinMode === "green" && winTotal > 0) winTotal *= 2;
+
+  // BASE 遊戲偶發大獎（用户要求：將多次小獎改成某一次相對大嘅獎）：賭場版專屬。
+  // Rarely 將呢轉嘅派彩乘大倍數，製造“幸运一击”惊喜时刻。
+  if (CASINO_ACTIVE && S.freeSpinMode === null && winTotal > 0 && rand() < BASE_BIGWIN_CHANCE) {
+    winTotal *= BASE_BIGWIN_MULT;
+    toast(`✨ 幸运一击！本次派彩 ×${BASE_BIGWIN_MULT}`);
+  }
 
   const totalWin = winTotal;
   if (totalWin > 0) {
@@ -1575,6 +1648,7 @@ function selectBurstBags(n, primary) {
   return primary ? [primary, ...picked] : picked;
 }
 function triggerBagBursts(colors) {
+  if (colors.length === 3 && CASINO_ACTIVE) _tripleBurst = true;   // 三袋齊發 boost 係賭場版專屬（開心版維持原狀）
   for (const c of colors) {
     const slot = document.querySelector(`.bagSlot[data-color="${c}"]`);
     if (slot) {
@@ -1744,6 +1818,7 @@ function startPurpleGame() {
 
 // accumulate wins across all bag games; show a counting-up total when all done
 function finishBonusSession() {
+  _tripleBurst = false;   // 三袋齊發 session 結束
   S.freeSpinMode = null;
   S.spinning = false;
   $("letterHud").classList.remove("show");
@@ -1759,6 +1834,7 @@ function showCountUpTotal(total) {
 }
 
 // ---------- HUDs ----------
+let _hudNewLetters = [];   // 呢次新集齊嘅字母：updateLetterHud 只喺呢啲字母套 reveal 動畫（避免每次重建 HUD 都重播）
 function updateLetterHud() {
   let html = "";
   for (const color of ["green","purple","red"]) {
@@ -1768,11 +1844,13 @@ function updateLetterHud() {
     html += `<div class="wordRow ${color} ${complete ? "complete" : ""}"><span class="wName">${w.name}</span>`;
     w.display.forEach((L) => {
       const lit = got.includes(L);
-      html += `<span class="letter ${lit ? "got" : ""}">${lit ? L : "?"}</span>`;
+      const isNew = _hudNewLetters.includes(color + ":" + L);
+      html += `<span class="letter ${lit ? "got" : ""} ${isNew ? "reveal" : ""}">${lit ? L : "?"}</span>`;
     });
     html += `</div>`;
   }
   $("letterHudBody").innerHTML = html;   // 只重建 body，头部（拖动把手＋收起掣）保留
+  _hudNewLetters = [];   // 消耗晒：reveal 動畫只播一次
 }
 function updateLockHud() {
   const locked = S.lockedGrid ? S.lockedGrid.flat().filter(Boolean).length : 0;
